@@ -18,14 +18,8 @@ FITCH_AMBIG_COLOR <- "#FF00FF"   # magenta
   n_nodes     <- phylo$Nnode
   total_nodes <- n_tips + n_nodes
 
-  alphabet <- sort(unique(tip_states[!tip_states %in% c("?", "-")]))
-  poly_extra <- unlist(lapply(tip_states, function(st) {
-    if (is.na(st) || st %in% c("?", "-", "")) return(NULL)
-    if (grepl("[,/&|]", st)) return(trimws(strsplit(st, "[,/&|]")[[1]]))
-    if (grepl("^[0-9]+$", st) && nchar(st) > 1) return(unique(strsplit(st, "")[[1]]))
-    NULL
-  }))
-  alphabet <- sort(unique(c(alphabet, poly_extra)))
+  # Single states only: a polymorphism ("0/1") is the set of its components
+  alphabet <- sort(.single_states(tip_states))
   k <- length(alphabet)
 
   S <- matrix(Inf, nrow = total_nodes, ncol = k, dimnames = list(NULL, alphabet))
@@ -34,17 +28,10 @@ FITCH_AMBIG_COLOR <- "#FF00FF"   # magenta
     st <- tip_states[i]
     if (is.na(st) || st == "?" || st == "-" || trimws(st) == "") {
       S[i, ] <- 0
-    } else if (grepl("[,/&|]", st)) {
-      poly <- trimws(strsplit(st, "[,/&|]")[[1]])
-      S[i, ] <- 1
-      S[i, alphabet %in% poly] <- 0
-    } else if (grepl("^[0-9]+$", st) && nchar(st) > 1) {
-      poly <- unique(strsplit(st, "")[[1]])
-      S[i, ] <- 1
-      S[i, alphabet %in% poly] <- 0
     } else {
+      poly <- .parse_polymorphism(st) %||% st
       S[i, ] <- 1
-      S[i, st] <- 0
+      S[i, alphabet %in% poly] <- 0
     }
   }
 

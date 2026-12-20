@@ -23,10 +23,55 @@ sort_states <- function(states) {
   states_letters <- states[grep("^[A-Za-z]+$", states)]
   states_numbers <- states[grep("^[0-9]+$",    states)]
   states_other   <- setdiff(states, c(states_letters, states_numbers))
+  # Numbers are ordered by value but kept as written ("02" must not become "2")
   sorted <- c(sort(states_letters),
-              sort(as.numeric(states_numbers)),
+              states_numbers[order(as.numeric(states_numbers), states_numbers)],
               sort(states_other))
   sorted[!is.na(sorted)]
+}
+
+#' Components of a polymorphic state
+#'
+#' A polymorphism is written with a separator ("0/1", "a,b", "a&b", "a|b") or as
+#' concatenated digits in ascending order ("01", "012"). Digits that are not
+#' strictly ascending ("10", "11") are a single multi-digit state, not a polymorphism.
+#' Returns the components, or NULL when `x` is a single state, "?" or "-".
+#' @noRd
+.parse_polymorphism <- function(x) {
+  x <- trimws(as.character(x))
+  if (length(x) != 1L || is.na(x) || x %in% c("", "?", "-")) return(NULL)
+  parts <- if (grepl("[,/&|]", x)) {
+    trimws(strsplit(x, "[,/&|]")[[1L]])
+  } else if (grepl("^[0-9]{2,}$", x)) {
+    d <- strsplit(x, "")[[1L]]
+    if (is.unsorted(d, strictly = TRUE)) NULL else d
+  }
+  if (is.null(parts)) return(NULL)
+  unique(parts[nzchar(parts)])
+}
+
+#' TRUE for the cells that hold a polymorphism of two or more states
+#' @noRd
+.is_polymorphic <- function(x) {
+  vapply(as.character(x), function(v) length(.parse_polymorphism(v)) > 1L,
+         logical(1), USE.NAMES = FALSE)
+}
+
+#' Canonical text of a polymorphism: sorted components joined with "/"
+#' @noRd
+.polymorphism_label <- function(parts) paste(sort_states(parts), collapse = "/")
+
+#' Single states of a character: the polymorphisms are split into their components
+#' (missing "?", inapplicable "-", blank and NA cells are left out), sorted
+#' @noRd
+.single_states <- function(x) {
+  x   <- trimws(as.character(x))
+  x   <- x[!is.na(x) & !x %in% c("", "?", "-")]
+  out <- unlist(lapply(unique(x), function(v) {
+    p <- .parse_polymorphism(v)
+    if (is.null(p)) v else p
+  }))
+  sort_states(unique(out))
 }
 
 #' Aligns character data with the tip order of the phylogeny
@@ -37,6 +82,11 @@ align_tree_data <- function(phylogeny, char_data) {
   if (any(is.na(aligned$Species))) {
     stop("Species names do not match between the tree and the character data.")
   }
+  # Data frames given directly (not read from a file) may still carry
+  # polymorphisms in other notations: write them all as "0/1"
+  states <- setdiff(colnames(aligned), "Species")
+  aligned[states] <- lapply(aligned[states], function(col)
+    .normalize_polymorphism(as.character(col)))
   aligned
 }
 

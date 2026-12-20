@@ -89,12 +89,7 @@ character_stats <- function(character_data, characters = NULL) {
     n_scored   <- sum(cls == "scored")
 
     scored_vals <- vals_trim[cls == "scored"]
-    poly_split <- unlist(lapply(scored_vals, function(v) {
-      if (grepl("[,/&|]", v)) trimws(strsplit(v, "[,/&|]")[[1]])
-      else if (grepl("^[0-9]+$", v) && nchar(v) > 1) unique(strsplit(v, "")[[1]])
-      else v
-    }))
-    n_states <- length(unique(poly_split))
+    n_states <- length(.single_states(scored_vals))
 
     data.frame(
       character        = ch,

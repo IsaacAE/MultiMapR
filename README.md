@@ -229,8 +229,10 @@ file. For CSV files:
 - Excel UTF-8 BOM removed automatically.
 - Inapplicable (`-`) and unknown (`?`) states preserved and rendered in
   grey by default (their colour can be changed with `missing_colors`).
-- Polymorphisms supported: `"0/1"`, `"urban,forest"`, `"01"` (numeric
-  without separator).
+- Polymorphisms supported: `"0/1"`, `"urban,forest"`, `[01]` / `{01}` /
+  `(0 1)` and `"01"` (ascending digits without separator; `"10"` or `"11"`
+  are single multi-digit states). Every notation is stored as the same
+  sorted text (`0/1`), so equal polymorphisms are the same state.
 
 Example CSV **with** header:
 

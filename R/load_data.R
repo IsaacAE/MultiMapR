@@ -104,18 +104,27 @@
 
 # STATE NORMALIZATION
 
-#' Converts polymorphism notations to the "0/1" form used by Fitch
+#' Writes every polymorphism as the same sorted "0/1" text
+#'
+#' Accepts [01], {01}, (0 1), 0/1, a,b, a&b, a|b and concatenated ascending
+#' digits (01, 012), so equal polymorphisms are always the same state.
 #' @noRd
 .normalize_polymorphism <- function(x) {
   x    <- trimws(x)
-  poly <- grepl("^[\\[{(].*[\\]})]$", x, perl = TRUE)
-  if (!any(poly)) return(x)
-  x[poly] <- vapply(x[poly], function(s) {
-    inner <- substr(s, 2, nchar(s) - 1)
-    parts <- if (grepl("[ ,/&|]", inner)) strsplit(inner, "[ ,/&|]+")[[1]]
-             else strsplit(inner, "")[[1]]
-    parts <- unique(parts[nzchar(parts)])
-    if (length(parts) == 0) "?" else paste(parts, collapse = "/")
+  cand <- !is.na(x) & grepl("[,/&|\\[{(]|^[0-9]{2,}$", x)
+  if (!any(cand)) return(x)
+  x[cand] <- vapply(x[cand], function(s) {
+    parts <- if (grepl("^[\\[{(].*[\\]})]$", s, perl = TRUE)) {
+      inner <- substr(s, 2, nchar(s) - 1)
+      p <- if (grepl("[ ,/&|]", inner)) strsplit(inner, "[ ,/&|]+")[[1]]
+           else strsplit(inner, "")[[1]]
+      unique(p[nzchar(p)])
+    } else {
+      .parse_polymorphism(s)
+    }
+    if (is.null(parts)) s                       # a single (multi-digit) state
+    else if (length(parts) == 0L) "?"
+    else .polymorphism_label(parts)
   }, character(1), USE.NAMES = FALSE)
   x
 }
