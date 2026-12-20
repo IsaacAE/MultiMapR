@@ -233,6 +233,11 @@ file. For CSV files:
   `(0 1)` and `"01"` (ascending digits without separator; `"10"` or `"11"`
   are single multi-digit states). Every notation is stored as the same
   sorted text (`0/1`), so equal polymorphisms are the same state.
+- A polymorphic taxon has no colour of its own: in the data matrix, the
+  terminal symbols and the terminal branches it is divided into equal
+  parts, one per state, each in that state's colour. Fitch uses the set of
+  states, and nodes it leaves unresolved (Unambiguous mode) are drawn
+  divided into their possible states.
 
 Example CSV **with** header:
 

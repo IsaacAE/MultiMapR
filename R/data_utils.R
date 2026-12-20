@@ -74,6 +74,26 @@ sort_states <- function(states) {
   sort_states(unique(out))
 }
 
+#' Number of taxa that show a state (alone or inside a polymorphism)
+#' @noRd
+.count_with_state <- function(x, state) {
+  x <- trimws(as.character(x))
+  sum(vapply(x, function(v) {
+    p <- .parse_polymorphism(v)
+    if (is.null(p)) identical(v, state) else state %in% p
+  }, logical(1)), na.rm = TRUE)
+}
+
+#' States offered for coloring: the single states, plus "?" / "-" when present
+#'
+#' Polymorphisms are not states of their own: they are drawn with the colors of
+#' the states they are made of.
+#' @noRd
+.state_choices <- function(x) {
+  x <- trimws(as.character(x))
+  sort_states(c(.single_states(x), intersect(c("?", "-"), x)))
+}
+
 #' Aligns character data with the tip order of the phylogeny
 #' @noRd
 align_tree_data <- function(phylogeny, char_data) {

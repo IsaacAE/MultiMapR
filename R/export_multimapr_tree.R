@@ -368,20 +368,21 @@
     # Horizontals, vectorized. `tip_end` only styles free tip ends: branches
     # ending in an internal node keep a butt cap so the elbow stays flush.
     is_tip <- child_idx <= n_tips
-    segments(x0   = (xx[parent_idx] + dx)[!is_tip],
-             y0   = (yy[child_idx]  + dy)[!is_tip],
-             x1   = (xx[child_idx]  + dx)[!is_tip],
-             y1   = (yy[child_idx]  + dy)[!is_tip],
-             col  = ec[!is_tip],
-             lwd  = lwd_i,
-             lend = 1L)
-    segments(x0   = (xx[parent_idx] + dx)[is_tip],
-             y0   = (yy[child_idx]  + dy)[is_tip],
-             x1   = (xx[child_idx]  + dx)[is_tip],
-             y1   = (yy[child_idx]  + dy)[is_tip],
-             col  = ec[is_tip],
-             lwd  = lwd_i,
-             lend = lend_code)
+    # (a split color -- polymorphic taxon -- is drawn in equal consecutive pieces)
+    .edge_segments(x0   = (xx[parent_idx] + dx)[!is_tip],
+                   y0   = (yy[child_idx]  + dy)[!is_tip],
+                   x1   = (xx[child_idx]  + dx)[!is_tip],
+                   y1   = (yy[child_idx]  + dy)[!is_tip],
+                   col  = ec[!is_tip],
+                   lwd  = lwd_i,
+                   lend = 1L)
+    .edge_segments(x0   = (xx[parent_idx] + dx)[is_tip],
+                   y0   = (yy[child_idx]  + dy)[is_tip],
+                   x1   = (xx[child_idx]  + dx)[is_tip],
+                   y1   = (yy[child_idx]  + dy)[is_tip],
+                   col  = ec[is_tip],
+                   lwd  = lwd_i,
+                   lend = lend_code)
 
     # Verticals: one per internal node, joining its children.
     for (m in seq_along(internal_nodes)) {
@@ -394,6 +395,7 @@
         rc <- attr(ec, "root_color")
         if (!is.null(rc)) rc else ec[which(edges[, 1L] == internal_nodes[m])[1L]]
       }
+      node_color <- .first_color(node_color)
 
       children_m <- children_of[[m]]
       y_children <- yy[children_m]
@@ -635,7 +637,7 @@
       }
       px <- c(lo$x0[e] - sx_e, end_lo[1L] - sx_e, end_hi[1L] + sx_e, hi$x0[e] + sx_e)
       py <- c(lo$y0[e] - sy_e, end_lo[2L] - sy_e, end_hi[2L] + sy_e, hi$y0[e] + sy_e)
-      polygon(px * sx, py * sy, col = color_list[[i]][e], border = NA)
+      .band_polygon(px * sx, py * sy, color_list[[i]][e])
     }
   }
 
@@ -650,7 +652,7 @@
       segments(x0   = (ct$x1[e] - vx[e] / vl[e] * eps) * sx,
                y0   = (ct$y1[e] - vy[e] / vl[e] * eps) * sy,
                x1   = ct$x1[e] * sx, y1 = ct$y1[e] * sy,
-               col  = color_list[[i]][e],
+               col  = .last_color(color_list[[i]][e]),
                lwd  = lwd[min(i, length(lwd))],
                lend = lend_code)
     }
@@ -739,12 +741,12 @@
       theta_h_new <- node_angles[h] + dtheta_h
 
       # `tip_end` only styles free tip ends; internal ends keep a butt cap.
-      segments(x0  = R_p_new * cos(theta_p_new),
-               y0   = R_p_new * sin(theta_p_new),
-               x1   = R_h_new * cos(theta_h_new),
-               y1   = R_h_new * sin(theta_h_new),
-               col  = ec[j], lwd = lwd_i,
-               lend = if (h <= n_tips) lend_code else 1L)
+      .edge_segments(x0 = R_p_new * cos(theta_p_new),
+                     y0 = R_p_new * sin(theta_p_new),
+                     x1 = R_h_new * cos(theta_h_new),
+                     y1 = R_h_new * sin(theta_h_new),
+                     col = ec[j], lwd = lwd_i,
+                     lend = if (h <= n_tips) lend_code else 1L)
     }
 
     # 2. Arcs
@@ -757,6 +759,7 @@
         rc <- attr(ec, "root_color")
         if (!is.null(rc)) rc else ec[which(edges[, 1L] == nd)[1L]]
       }
+      node_color <- .first_color(node_color)
 
       children_m <- children_of[[m]]
       R_nd       <- sqrt(xx[nd]^2 + yy[nd]^2)
@@ -845,7 +848,9 @@
 #' @noRd
 .emtree_node_colors <- function(ec, edges, nodes) {
   entry <- match(nodes, edges[, 2L])
+  fill  <- attr(ec, "node_fill")   # split colors of the unresolved nodes (Fitch)
   vapply(seq_along(nodes), function(m) {
+    if (!is.null(fill) && !is.na(fill[nodes[m]])) return(fill[[nodes[m]]])
     if (!is.na(entry[m])) return(ec[[entry[m]]])
     rc <- attr(ec, "root_color")
     if (!is.null(rc)) rc else ec[[which(edges[, 1L] == nodes[m])[1L]]]
@@ -902,8 +907,7 @@
   }
 
   old_xpd <- par("xpd"); par(xpd = NA)
-  points(as.vector(px), as.vector(py), pch = pch, bg = as.vector(cols),
-         col = "black", cex = cex, lwd = 0.6)
+  .draw_symbols(as.vector(px), as.vector(py), pch, cex, as.vector(cols), lwd = 0.6)
   par(xpd = old_xpd)
   invisible(NULL)
 }

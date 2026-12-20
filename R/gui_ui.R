@@ -648,7 +648,8 @@
                   code("urban,forest"), t("help_poly_comma"),
                   code("01"),           t("help_poly_concat"),
                   code("?"),            t("help_missing"),
-                  code("-"),            t("help_inapp"))),
+                  code("-"),            t("help_inapp")),
+         t("help_poly_draw", tag = tags$div, class = "mm-note", style = "margin-top:10px")),
 
     card("help_modes",
          tags$div(class = "mm-modes",

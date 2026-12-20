@@ -321,6 +321,7 @@ button, .btn, input, select, .form-control, .form-select, a, label, .mm-charrow,
   text-transform: uppercase; letter-spacing: .05em; }
 /* heavier guide line every 5 taxa / 5 characters */
 .mm-matrix tbody tr:nth-child(5n) > td { border-bottom: 2px solid var(--mm-mx-guide); }
+.mm-matrix td.mm-c-p { font-size: 9px; padding: 0 1px; letter-spacing: -.02em; }
 .mm-matrix td:nth-child(5n+1) { border-right: 2px solid var(--mm-mx-guide); }
 /* hover: row + column headers in accent, crossing cells slightly darkened */
 .mm-matrix thead th.mm-mx-colhead { cursor: pointer; }

@@ -192,7 +192,7 @@
       }
       data_id <<- data_id + 1L
       chars  <- setdiff(colnames(rec$aligned), "Species")
-      states <- lapply(chars, function(ch) sort_states(as.character(unique(rec$aligned[[ch]]))))
+      states <- lapply(chars, function(ch) .state_choices(rec$aligned[[ch]]))
       names(states) <- chars
       data_log(entries)
       data_err(NULL)
@@ -456,6 +456,21 @@
     shiny::observeEvent(dat(), mx_colors(list()), ignoreNULL = FALSE)
     .mx_valid <- function(x) is.character(x) && length(x) == 1L && grepl("^#[0-9a-fA-F]{6}$", x)
 
+    # Colors a matrix column shows for each single state: the ones picked by the user
+    # and, in a column with polymorphisms (cells divided by state), a palette color for
+    # every other state, so the parts of a divided cell are told apart from the start.
+    mx_effective <- function(ch, d, picked) {
+      vals     <- trimws(as.character(d$aligned[[ch]]))
+      has_poly <- any(.is_polymorphic(vals))
+      st       <- setdiff(d$states[[ch]], c("?", "-"))
+      base     <- if (has_poly && length(st))
+        stats::setNames(.gui_hex(rep(ACCESSIBLE_PALETTES$okabe[-1L], length.out = length(st))), st)
+      else character(0)
+      cur  <- unlist(picked[[ch]])
+      cmap <- c(base[setdiff(names(base), names(cur))], cur)
+      list(has_poly = has_poly, base = base, cmap = cmap)
+    }
+
     # Interactive taxon x character matrix (hover highlights row + column, see multimapr.js)
     output$matrix_table <- shiny::renderUI({
       tr       <- trr()
@@ -465,26 +480,47 @@
       n_show   <- min(length(d$chars), max(1L, floor(60000 / max(1L, length(species)))))
       chars    <- d$chars[seq_len(n_show)]
       picked   <- shiny::isolate(mx_colors())
+      eff      <- stats::setNames(lapply(chars, mx_effective, d = d, picked = picked), chars)
+      scored   <- .gui_hex(stats_colors())[[1L]]
       cells    <- vapply(chars, function(ch) {
         v <- trimws(as.character(d$aligned[[ch]]))
         v[is.na(v) | v == ""] <- "?"
-        cls <- c(scored = "mm-c-s", missing = "mm-c-m",
-                 inapplicable = "mm-c-i")[.classify_character_values(v)]
-        sty <- rep("", length(v))
-        map <- picked[[ch]]
-        hit <- v %in% names(map)
+        cls  <- unname(c(scored = "mm-c-s", missing = "mm-c-m",
+                         inapplicable = "mm-c-i")[.classify_character_values(v)])
+        sty  <- rep("", length(v))
+        data <- rep("", length(v))
+        cmap <- eff[[ch]]$cmap
+        poly <- .is_polymorphic(v)
+        hit  <- !poly & v %in% names(cmap)
         if (any(hit)) {
-          fill <- unlist(map[v[hit]], use.names = FALSE)
+          fill <- unname(cmap[v[hit]])
           sty[hit] <- sprintf(' style="background:%s;color:%s"', fill, .contrast_ink(fill))
         }
-        paste0('<td class="', cls, '"', sty, '>', esc(v), "</td>")
+        # Polymorphism: the cell is cut into equal parts, one per state
+        for (i in which(poly)) {
+          parts <- .parse_polymorphism(v[i])
+          fill  <- unname(cmap[parts]); fill[is.na(fill)] <- scored
+          sty[i]  <- sprintf(' style="background:%s;color:%s"', .gui_split_gradient(fill),
+                             .contrast_ink(.gui_mean_hex(fill)))
+          data[i] <- sprintf(' data-parts="%s"', esc(paste(parts, collapse = "|")))
+          cls[i]  <- paste(cls[i], "mm-c-p")
+        }
+        paste0('<td class="', cls, '"', data, sty, '>', esc(v), "</td>")
       }, character(length(species)))
       cells <- matrix(cells, nrow = length(species))
       body <- paste0('<tr><th scope="row">', esc(species), "</th>",
                      apply(cells, 1, paste, collapse = ""), "</tr>", collapse = "")
+      # Columns with polymorphisms carry their state colors (current and default)
+      # so the browser can repaint the divided cells when a color is picked
+      json <- function(x) esc(as.character(jsonlite::toJSON(as.list(x), auto_unbox = TRUE)),
+                              attribute = TRUE)
+      cmap_attr <- vapply(chars, function(ch) {
+        if (!eff[[ch]]$has_poly) return("")
+        sprintf(' data-cmap="%s" data-cmap0="%s"', json(eff[[ch]]$cmap), json(eff[[ch]]$base))
+      }, character(1))
       head <- paste0('<tr><th scope="col" class="mm-mx-corner">', esc(tr("col_taxon")), "</th>",
-                     paste0('<th scope="col" class="mm-mx-colhead" data-char="', esc(chars),
-                            '" title="', esc(tr("mx_pick_hint")), '"><span>', esc(chars),
+                     paste0('<th scope="col" class="mm-mx-colhead" data-char="', esc(chars), '"',
+                            cmap_attr, ' title="', esc(tr("mx_pick_hint")), '"><span>', esc(chars),
                             "</span></th>", collapse = ""),
                      "</tr>")
       note <- if (n_show < length(d$chars))
@@ -503,6 +539,7 @@
       vals[is.na(vals) | vals == ""] <- "?"
       cur    <- mx_colors()[[ch]]
       sc     <- .gui_hex(stats_colors())
+      poly_base <- mx_effective(ch, d, list())$base   # defaults of a column with polymorphisms
       # Missing (?) and inapplicable (-) are listed after the scored states, only
       # when the character has them; they start from the category colors.
       special <- c("?", "-")[c("?", "-") %in% vals]
@@ -510,6 +547,7 @@
       base    <- stats::setNames(c(rep(sc[[1]], length(states)),
                                    c(sc[[2]], sc[[3]])[match(special, c("?", "-"))]),
                                  all_st)
+      base[names(poly_base)] <- poly_base
       rows <- lapply(all_st, function(st) {
         state_label <- if (st == "?") paste(st, tr("state_missing"))
                else if (st == "-") paste(st, tr("state_inapp")) else st
@@ -519,7 +557,7 @@
                             `data-char` = ch, `data-state` = st,
                             `aria-label` = tr("state_color", st), title = tr("state_color", st)),
                  tags$span(class = "mm-state-label", state_label),
-                 tags$span(class = "mm-state-count", tr("n_tax", sum(vals == st, na.rm = TRUE))))
+                 tags$span(class = "mm-state-count", tr("n_tax", .count_with_state(vals, st))))
       })
       shiny::showModal(shiny::modalDialog(
         title = tr("mx_pick_title", ch),
@@ -718,7 +756,7 @@
                  .gui_color_input(col_id, input[[col_id]] %||% defaults[si],
                                   label = tr("state_color", states[si])),
                  tags$span(class = "mm-state-label", states[si]),
-                 tags$span(class = "mm-state-count", tr("n_tax", sum(vals == states[si], na.rm = TRUE))))
+                 tags$span(class = "mm-state-count", tr("n_tax", .count_with_state(vals, states[si]))))
       })
       # "?" and "-": editable per character in simple mapping and in the
       # depth-weighted majority reconstruction; under Fitch they take the

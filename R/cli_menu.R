@@ -194,7 +194,7 @@ prompt_characters <- function(available_chars, prompt_n, min_n = 1,
 #' Prompts the user which states of a character to include and their colors
 #' @noRd
 prompt_states_and_colors <- function(aligned_data, character, auto_palette = NULL, strict = FALSE) {
-  all_states <- sort_states(as.character(unique(aligned_data[[character]])))
+  all_states <- .state_choices(aligned_data[[character]])
 
   # State selection (always interactive)
   cat("\nAvailable states for '", character, "':\n", sep = "")
@@ -440,7 +440,7 @@ setup_mapping_config <- function(phylogeny, character_data, use_palettes = FALSE
       if (is.null(cols)) return(invisible(NULL))
       colors_by_char[[char]] <- cols
 
-      all_states <- sort_states(as.character(unique(aligned_data[[char]])))
+      all_states <- .state_choices(aligned_data[[char]])
       config$map_all <- length(cols) == length(all_states)
 
     } else {
@@ -463,7 +463,7 @@ setup_mapping_config <- function(phylogeny, character_data, use_palettes = FALSE
       # map_all is TRUE only if ALL characters had ALL states selected;
       # otherwise some states will render in gray.
       config$map_all <- all(vapply(selected_chars, function(char) {
-        all_states <- sort_states(as.character(unique(aligned_data[[char]])))
+        all_states <- .state_choices(aligned_data[[char]])
         length(colors_by_char[[char]]) == length(all_states)
       }, logical(1)))
     }

@@ -162,7 +162,7 @@ trim_warn_branches|Elegiste %d caracteres. Pintar solo las ramas admite uno a la
 trim_warn|Elegiste %d caracteres. La reconstrucción admite %d: se usarán %s.|You chose %d characters. The reconstruction supports %d: %s will be used.
 step_colors|Estados y colores|States and colors
 pal_global|Paleta global|Global palette
-colors_hint|Desmarca un estado para excluirlo (se dibuja en gris). Haz clic en un color para cambiarlo.|Uncheck a state to leave it out (drawn in gray). Click a swatch to change its color.
+colors_hint|Desmarca un estado para excluirlo (se dibuja en gris). Haz clic en un color para cambiarlo. Los taxones polimórficos se dibujan partidos en partes iguales, con el color de cada uno de sus estados.|Uncheck a state to leave it out (drawn in gray). Click a swatch to change its color. Polymorphic taxa are drawn divided into equal parts, one per state, each in that state's color.
 palette|Paleta|Palette
 pal_use_global|(paleta global)|(global palette)
 pal_auto|Automática|Automatic
@@ -313,6 +313,7 @@ help_csv_noheader_note|# encabezado = No: los caracteres se nombran automáticam
 help_poly|Polimorfismos y símbolos especiales|Polymorphisms and special symbols
 help_poly_slash|Polimorfismo separado por barra: el taxón presenta ambos estados.|Slash-separated polymorphism: the taxon shows both states.
 help_poly_comma|Polimorfismo de estados nominales separados por coma (requiere un separador CSV distinto de la coma).|Polymorphism of named states separated by a comma (needs a CSV separator other than the comma).
+help_poly_draw|Un taxón polimórfico no tiene color propio: en la matriz, en las figuras terminales y en las ramas terminales se parte en partes iguales, cada una con el color de uno de sus estados. En Fitch se usa el conjunto de estados y los nodos sin resolver se dibujan partidos con los estados posibles.|A polymorphic taxon has no color of its own: in the matrix, the terminal figures and the terminal branches it is divided into equal parts, each in the color of one of its states. Fitch uses the set of states, and unresolved nodes are drawn divided into their possible states.
 help_poly_concat|Estados numéricos concatenados en orden ascendente: 01 es 0 y 1 a la vez (en TNT/NEXUS, [01] o {01}). Dígitos que no van en orden ascendente (10, 11) son un único estado de varias cifras. Todas las notaciones se guardan como 0/1.|Concatenated numeric states in ascending order: 01 is 0 and 1 at once ([01] or {01} in TNT/NEXUS). Digits that are not in ascending order (10, 11) are a single multi-digit state. Every notation is stored as 0/1.
 help_missing|Dato faltante. Gris por defecto; en el mapeo simple y en la reconstrucción por mayoría puede tener su propio color por carácter (y entra en la leyenda); en Fitch toma el color de ambigüedad.|Missing data. Gray by default; in simple mapping and in the majority reconstruction it can have its own color per character (and enters the legend); in Fitch it takes the ambiguity color.
 help_inapp|Inaplicable. Igual que el faltante, pero con un color propio en el mapeo simple y en la reconstrucción por mayoría; se distingue del faltante en las estadísticas.|Inapplicable. Like missing data, but with its own color in simple mapping and in the majority reconstruction; kept apart from missing data in the statistics.

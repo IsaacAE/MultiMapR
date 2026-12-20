@@ -209,8 +209,45 @@
       if (heads[i].getAttribute('data-char') === ch) return { table: table, idx: i };
     return null;
   };
+  // A column with polymorphisms keeps its state colors (data-cmap, defaults in
+  // data-cmap0) and repaints every cell: plain cells in their state color, divided
+  // cells (data-parts) cut into equal parts, one per state.
+  MM.mxMean = function (cols) {
+    var s = [0, 0, 0];
+    cols.forEach(function (c) { for (var i = 0; i < 3; i++) s[i] += parseInt(c.substr(1 + 2 * i, 2), 16); });
+    return '#' + s.map(function (v) {
+      var h = Math.round(v / cols.length).toString(16); return h.length < 2 ? '0' + h : h;
+    }).join('');
+  };
+  MM.mxGradient = function (cols) {
+    if (cols.length === 1) return cols[0];
+    var n = cols.length;
+    return 'linear-gradient(90deg, ' + cols.map(function (c, k) {
+      return c + ' ' + (100 * k / n) + '%, ' + c + ' ' + (100 * (k + 1) / n) + '%';
+    }).join(', ') + ')';
+  };
+  MM.mxFill = function (td, cmap) {
+    if (!td) return;
+    var parts = td.getAttribute('data-parts');
+    var cols = (parts ? parts.split('|') : [td.textContent]).map(function (s) { return cmap[s]; });
+    if (cols.some(function (c) { return !c; })) { td.style.background = ''; td.style.color = ''; return; }
+    td.style.background = MM.mxGradient(cols);
+    td.style.color = MM.mxInk(MM.mxMean(cols));
+  };
   MM.mxPaint = function (ch, state, color) {      // color = null clears the state
     var col = MM.mxColumn(ch); if (!col) return;
+    var th = col.table.tHead.rows[0].cells[col.idx];
+    if (th.hasAttribute('data-cmap')) {
+      if (!th._cmap) {
+        th._cmap  = JSON.parse(th.getAttribute('data-cmap'));
+        th._cmap0 = JSON.parse(th.getAttribute('data-cmap0') || '{}');
+      }
+      if (state === null) th._cmap = JSON.parse(JSON.stringify(th._cmap0));
+      else if (color === null) { if (th._cmap0[state]) th._cmap[state] = th._cmap0[state]; else delete th._cmap[state]; }
+      else th._cmap[state] = color;
+      Array.prototype.forEach.call(col.table.tBodies[0].rows, function (r) { MM.mxFill(r.cells[col.idx], th._cmap); });
+      return;
+    }
     Array.prototype.forEach.call(col.table.tBodies[0].rows, function (r) {
       var td = r.cells[col.idx];
       if (!td || (state !== null && td.textContent !== state)) return;

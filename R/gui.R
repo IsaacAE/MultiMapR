@@ -197,6 +197,24 @@ run_multimapr_app <- function(tree = NULL, characters = NULL,
   grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue = 255)
 }
 
+#' Mean color of several colors (text color of a divided cell)
+#' @noRd
+.gui_mean_hex <- function(cols) {
+  m <- rowMeans(grDevices::col2rgb(cols))
+  grDevices::rgb(m[1], m[2], m[3], maxColorValue = 255)
+}
+
+#' CSS background that cuts a cell into equal vertical parts, one per color
+#' @noRd
+.gui_split_gradient <- function(cols) {
+  if (length(cols) == 1L) return(cols)
+  n <- length(cols)
+  stops <- vapply(seq_len(n), function(k)
+    sprintf("%s %s%%, %s %s%%", cols[k], format(100 * (k - 1) / n, trim = TRUE),
+            cols[k], format(100 * k / n, trim = TRUE)), character(1))
+  sprintf("linear-gradient(90deg, %s)", paste(stops, collapse = ", "))
+}
+
 #' Palettes offered by the interface (all defined in cli_menu.R)
 #' @noRd
 .gui_palettes <- function() {

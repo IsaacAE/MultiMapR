@@ -137,12 +137,15 @@ plot_simple_mapping <- function(tree, config) {
              cex            = cex_adj,
              label.offset   = 0,           # labels drawn manually below
              edge.width     = config$branch_width,
-             edge.color     = edge_col,
+             edge.color     = .first_color(edge_col),
              tip.color      = "transparent",
              show.tip.label = FALSE,
              no.margin      = TRUE,
              font           = 3L,
              x.lim          = xlim_fan)
+        # terminal branches of polymorphic taxa: redrawn in one piece per state
+        .overlay_split_tip_edges(tree, edge_col, "fan", config$branch_width,
+                                 .emtree_lend_code(config$tip_end))
 
         obj2        <- get("last_plot.phylo", envir = .PlotPhyloEnv)
         xx_tip2     <- obj2$xx[seq_len(n_tips)]
@@ -209,9 +212,8 @@ plot_simple_mapping <- function(tree, config) {
                                  char = characters[i])
           radius_current <- radius_base + (i - 1L) * radius_step
 
-          points(radius_current * cos(angles),
-                 radius_current * sin(angles),
-                 pch = pch_fig, bg = col_tips, col = "black", cex = fig_size)
+          .draw_symbols(radius_current * cos(angles), radius_current * sin(angles),
+                        pch_fig, fig_size, col_tips)
 
           gap_tangent <- radius_step * 0.55
           for (j in seq_len(n_tips)) {
@@ -273,12 +275,14 @@ plot_simple_mapping <- function(tree, config) {
              cex            = cex_label,
              label.offset   = config$label_offset,
              edge.width     = config$branch_width,
-             edge.color     = edge_col,
+             edge.color     = .first_color(edge_col),
              tip.color      = label_color,
              show.tip.label = show_labels,
              font           = 3L,
              x.lim          = xlim_extra,
              y.lim          = ylim_extra)
+        .overlay_split_tip_edges(tree, edge_col, tree_type, config$branch_width,
+                                 .emtree_lend_code(config$tip_end))
 
         .draw_simple_legend(legend_position)
 
@@ -327,7 +331,7 @@ plot_simple_mapping <- function(tree, config) {
           fig_y   <- c(fig_y,   yy_tip)
           fig_col <- c(fig_col, col_tips)
         }
-        points(fig_x, fig_y, pch = pch_fig, bg = fig_col, col = "black", cex = fig_size)
+        .draw_symbols(fig_x, fig_y, pch_fig, fig_size, fig_col)
 
         .draw_simple_legend(legend_position)
       }
@@ -504,6 +508,13 @@ init_edge_colors <- function(tree) {
 .ancestral_tip_color <- function(value, state_colors, config, char) {
   value <- as.character(value)
   if (!is.na(value) && value %in% names(state_colors)) return(state_colors[[value]])
+  # Polymorphism: no color of its own, one part per state (split color "a|b").
+  # A state left out of the selection counts as gray, like any unselected state.
+  poly <- .parse_polymorphism(value)
+  if (length(poly) > 1L) {
+    return(.join_split_color(vapply(poly, function(s)
+      if (s %in% names(state_colors)) state_colors[[s]] else "gray70", character(1))))
+  }
   if (is.na(value) || value %in% c("", "?", "-")) {
     if (identical(config$algorithm, "fitch")) return(.get_fitch_ambig_color(config))
     sym <- if (is.na(value) || value == "") "?" else value
@@ -774,9 +785,8 @@ plot_ancestral_with_terminals <- function(tree, config) {
         radius_current <- radius_base + (i - 1L) * radius_step
 
         # Ring i figures
-        points(radius_current * cos(angles),
-               radius_current * sin(angles),
-               pch = pch_fig, bg = col_tips, col = "black", cex = fig_size)
+        .draw_symbols(radius_current * cos(angles), radius_current * sin(angles),
+                      pch_fig, fig_size, col_tips)
 
         # Tangential "C_i" label (same as simple mode)
         for (j in seq_len(n_tips)) {
@@ -845,8 +855,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
         col_tips <- sapply(aligned_data[[characters[i]]], resolve_color,
                            state_colors = colors_by_char[[characters[i]]],
                            char = characters[i])
-        points(rep(x_columns[i], n_tips), yy_tip,
-               pch = pch_fig, bg = col_tips, col = "black", cex = fig_size)
+        .draw_symbols(rep(x_columns[i], n_tips), yy_tip, pch_fig, fig_size, col_tips)
       }
     }
 

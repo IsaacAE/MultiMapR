@@ -199,6 +199,7 @@ FITCH_AMBIG_COLOR <- "#FF00FF"   # magenta
   for (nd in (n_tips + 1L):total) {
     opt_unamb[nd] <- if (length(s_up[[nd]]) == 1L) s_up[[nd]][1] else NA_character_
   }
+  attr(opt_unamb, "sets") <- s_up      # MPR sets, to draw the unresolved nodes
   opt_unamb
 }
 
@@ -214,6 +215,17 @@ external_algorithm <- function(tree, tip_colors, edge_colors, config = NULL) {
     palette <- setNames(as.character(tip_colors), tip_states)
     palette <- palette[!duplicated(names(palette))]
     palette <- palette[names(palette) != "?"]
+    # A state that only occurs inside polymorphisms ("0/1") still needs its color:
+    # take it from the split color of the polymorphic tips.
+    for (nm in names(palette)) {
+      comp <- .parse_polymorphism(nm)
+      if (length(comp) < 2L) next
+      parts <- if (.is_split_color(palette[[nm]])) .split_color_parts(palette[[nm]])
+               else rep(palette[[nm]], length(comp))
+      if (length(parts) != length(comp)) next
+      new <- !comp %in% names(palette)
+      palette <- c(palette, stats::setNames(parts[new], comp[new]))
+    }
     ambiguity_color <- config$ambiguity_color %||% FITCH_AMBIG_COLOR
   } else {
     unique_colors   <- unique(tip_colors[tip_colors != "gray70"])
@@ -240,6 +252,20 @@ external_algorithm <- function(tree, tip_colors, edge_colors, config = NULL) {
     } else {
       edge_colors[i] <- ambiguity_color
     }
+  }
+
+  # Nodes left unresolved (Unambiguous mode): their figure is divided into the
+  # colors of the states in their MPR set
+  sets <- attr(states, "sets")
+  if (!is.null(sets)) {
+    node_fill <- rep(NA_character_, length(states))
+    for (nd in (n_tips + 1L):length(states)) {
+      if (!is.na(states[nd]) || length(sets[[nd]]) < 2L) next
+      cols <- vapply(sort(sets[[nd]]), function(s)
+        if (s %in% names(palette)) palette[[s]] else "gray70", character(1))
+      node_fill[nd] <- .join_split_color(cols)
+    }
+    attr(edge_colors, "node_fill") <- node_fill
   }
 
   # Root's own state has no incoming edge to live in; expose it as an
