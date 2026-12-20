@@ -121,7 +121,7 @@ presentation|Presentación|Display
 pres_shapes|Figuras en las terminales|Figures at the tips
 pres_shapes_hint|Una columna de símbolos por carácter (anillos en abanico).|One column of symbols per character (rings in a fan).
 pres_labels|Solo etiquetas o ramas terminales coloreadas|Colored tip labels or terminal branches only
-pres_labels_hint|Más limpio con muchas terminales; un solo carácter se lee mejor.|Cleaner with many tips; best with a single character.
+pres_labels_hint|Aviso: al pintar solo las ramas se dibuja un único carácter a la vez (el primero que selecciones). Más limpio con muchas terminales.|Note: painting only the branches draws a single character at a time (the first one you select). Cleaner with many tips.
 viz|Visualización|Visualization
 viz_branches|Superposición en ramas|Branch superimposition
 viz_branches_hint|Líneas paralelas, una por carácter, sobre la misma rama.|Parallel lines, one per character, on the same branch.
@@ -152,11 +152,13 @@ show_nodes_hint|Una figura por nodo con el color del estado reconstruido (o de a
 node_figure|Figura de los nodos|Node figure
 step_chars|Caracteres|Characters
 chars_hint_simple|Uno o más caracteres: una columna de símbolos por carácter; en abanico, anillos concéntricos. El orden de selección es el orden de dibujo.|One or more characters: one column of symbols per character; concentric rings in a fan. Selection order is drawing order.
+chars_hint_branches|Pintar solo las ramas admite un único carácter a la vez: se usa el primero que selecciones.|Painting only the branches supports a single character at a time: the first one you select is used.
 chars_hint_anc|Hasta 5 caracteres superpuestos sobre las mismas ramas. El orden de selección es el orden de dibujo.|Up to 5 characters superimposed on the same branches. Selection order is drawing order.
 search_ph|Buscar carácter (C23, diet, habitat…)|Search character (C23, diet, habitat…)
 no_chars|Selecciona al menos un carácter.|Select at least one character.
 need_data|Primero carga un árbol y una matriz en «1 · Datos».|Load a tree and a matrix in “1 · Data” first.
 remove_char|Quitar %s|Remove %s
+trim_warn_branches|Elegiste %d caracteres. Pintar solo las ramas admite uno a la vez: se usará %s.|You chose %d characters. Painting only the branches supports one at a time: %s will be used.
 trim_warn|Elegiste %d caracteres. La reconstrucción admite %d: se usarán %s.|You chose %d characters. The reconstruction supports %d: %s will be used.
 step_colors|Estados y colores|States and colors
 pal_global|Paleta global|Global palette
@@ -288,6 +290,7 @@ map_log_title|Log del mapeo|Mapping log
 session_at|sesión %s|session %s
 log_active|Caracteres activos: %s|Active characters: %s
 log_trimmed|Elegiste %d caracteres; la reconstrucción usa solo %s.|You chose %d characters; the reconstruction only uses %s.
+log_trimmed_branches|Elegiste %d caracteres; al pintar solo las ramas se usa únicamente %s.|You chose %d characters; painting only the branches uses just %s.
 log_no_states|El carácter %s no tiene estados seleccionados: no se dibuja.|Character %s has no state selected: it is not drawn.
 log_clado_bl|El cladograma ignora las longitudes de rama.|The cladogram ignores branch lengths.
 log_ambig|Fitch · %s: %d ramas sin resolver, dibujadas en %s.|Fitch · %s: %d unresolved branches, drawn in %s.

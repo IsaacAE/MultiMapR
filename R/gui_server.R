@@ -620,9 +620,14 @@
     session$sendCustomMessage("mm-chars", list(sel = I(chars_sel())))
   })
 
+  # Simple mapping that paints only the terminal branches colors one character
+  branches_only <- shiny::reactive(mode_num() == 1L && identical(input$presentation, "labels"))
+
   chars_used <- shiny::reactive({
     sel <- chars_sel()
-    if (mode_num() == 2L) utils::head(sel, MAX_MULTIMAP) else sel
+    if (mode_num() == 2L) utils::head(sel, MAX_MULTIMAP)
+    else if (branches_only()) utils::head(sel, 1L)
+    else sel
   })
 
   output$char_list <- shiny::renderUI({
@@ -666,6 +671,10 @@
   output$trim_warn <- shiny::renderUI({
     tr <- trr()
     sel <- chars_sel()
+    if (branches_only() && length(sel) > 1L)
+      return(tags$div(class = "mm-warnbox", role = "status",
+                      tags$b(tr("lvl_warn")), " ",
+                      tr("trim_warn_branches", length(sel), sel[1L])))
     if (mode_num() != 2L || length(sel) <= MAX_MULTIMAP) return(NULL)
     tags$div(class = "mm-warnbox", role = "status",
              tags$b(tr("lvl_warn")), " ",
@@ -900,7 +909,9 @@
          tree    = d$tree,
          config  = config,
          empty   = empty_chars,
-         trimmed = if (mt == 2L && length(chars_sel()) > MAX_MULTIMAP) utils::head(chars_sel(), MAX_MULTIMAP),
+         trimmed = if (mt == 2L && length(chars_sel()) > MAX_MULTIMAP) utils::head(chars_sel(), MAX_MULTIMAP)
+                   else if (branches_only() && length(chars_sel()) > 1L) chars_sel()[1L],
+         trimmed_key = if (branches_only()) "log_trimmed_branches" else "log_trimmed",
          render  = list(branch_width     = input$branch_width %||% 2,
                        use_edge_length  = uses_lengths(),
                        ladderize        = ladder,
@@ -1073,7 +1084,7 @@
     }
     cfg <- s$config
     add("info", "log_active", paste(cfg$characters, collapse = ", "))
-    if (length(s$trimmed)) add("warn", "log_trimmed", length(isolate(chars_sel())),
+    if (length(s$trimmed)) add("warn", s$trimmed_key, length(isolate(chars_sel())),
                                paste(s$trimmed, collapse = ", "))
     for (ch in s$empty) add("error", "log_no_states", ch)
     if (identical(cfg$tree_type, "cladogram") && isTRUE(isolate(dat())$has_lengths))

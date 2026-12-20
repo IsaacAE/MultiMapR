@@ -33,6 +33,12 @@ plot_simple_mapping <- function(tree, config) {
   pch_fig          <- config$figure_pch
   fig_size         <- config$figure_size
   simple_mode      <- config$simple_mode %||% "figures"   # "figures" | "tip_color"
+  # Painting only the terminal branches colors a single character: the first one.
+  if (simple_mode == "tip_color" && length(characters) > 1L) {
+    cat(sprintf(paste0("    ! Painting only the branches supports one character at a time: ",
+                       "drawing '%s' only.\n"), characters[1L]))
+    characters <- characters[1L]
+  }
   cex_adj          <- adjust_cex(tree, config = config)
   n_tips           <- Ntip(tree)
   n_chars          <- length(characters)

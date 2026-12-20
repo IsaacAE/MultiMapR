@@ -367,10 +367,17 @@ setup_mapping_config <- function(phylogeny, character_data, use_palettes = FALSE
 
     cat("\nSimple mapping display mode:\n")
     cat("  1: Colored figures at terminals (circles, squares, etc.)\n")
-    cat("  2: Colored tip labels only (no figures)\n")
+    cat("  2: Colored terminal branches only (no figures; one character at a time)\n")
     mode_sm_str <- readline(prompt = "Select (1/2, Enter = 1): ")
     if (check_exit(mode_sm_str)) return(invisible(NULL))
     config$simple_mode <- if (trimws(mode_sm_str) == "2") "tip_color" else "figures"
+
+    if (config$simple_mode == "tip_color" && length(selected_chars) > 1L) {
+      cat(sprintf(paste0("  Note: painting only the branches supports one character at a time;\n",
+                         "  only '%s' (the first one) will be drawn.\n"), selected_chars[1L]))
+      config$characters          <- selected_chars[1L]
+      config$colors_by_character <- colors_by_char[1L]
+    }
 
     if (config$simple_mode == "figures") {
       cat("\nFigure type at terminals:\n")

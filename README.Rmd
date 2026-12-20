@@ -127,7 +127,7 @@ a cladogram) are disabled with an explanation rather than hidden.
 
 | Step | Contents |
 |---|---|
-| **A · Mapping type** | Simple mapping (display as figures or as coloured labels / terminal branches, with figure shape and size) or ancestral reconstruction (branch superimposition or coloured tree + tip figures; depth-weighted majority or Fitch with ACCTRAN / DELTRAN / Unambiguous and the colour of ambiguous branches). |
+| **A · Mapping type** | Simple mapping (display as figures or as coloured terminal branches only, with figure shape and size; painting only the branches draws one character at a time) or ancestral reconstruction (branch superimposition or coloured tree + tip figures; depth-weighted majority or Fitch with ACCTRAN / DELTRAN / Unambiguous and the colour of ambiguous branches). |
 | **B · Characters** | Searchable list with the number of states and % missing per character. Selection order is drawing order; ancestral reconstruction keeps the first 5 and says so. |
 | **C · States and colours** | A global palette plus one card per character: every observed state can be recoloured or unticked (unticked states are drawn in grey). `?` (missing) and `-` (inapplicable) get their own colour per character in simple mapping and in the depth-weighted majority reconstruction (grey by default, and they appear in the legend); they take the ambiguity colour under Fitch. |
 | **D · Tree** | Phylogram / cladogram / fan, branch lengths, ladderisation, branch width and terminal-branch stretch; for cladograms, the shape of the branch tips (round / flat / square) and the branch angle (30–60°, or stretched to the full width). |
@@ -239,6 +239,7 @@ Draws the tree in neutral grey and places **coloured symbols** (circle, square, 
 - Supports **one or more characters simultaneously**.
 - **Fan** topology: concentric rings of symbols around the tree.
 - **Phylogram / cladogram**: symbol table to the right of tip labels.
+- **Painting only the terminal branches** (no symbols) colours **one character at a time**: with several characters selected only the first is drawn (the interface and the console menu say so).
 
 ### Ancestral reconstruction — single character
 

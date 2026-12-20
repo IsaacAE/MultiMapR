@@ -417,8 +417,10 @@
   # Step B -- characters
   step_b <- step(
     "B", "step_chars",
-    shiny::conditionalPanel("input.mode == 'simple'",
+    shiny::conditionalPanel("input.mode == 'simple' && input.presentation != 'labels'",
                             t("chars_hint_simple", tag = tags$div, class = "mm-note")),
+    shiny::conditionalPanel("input.mode == 'simple' && input.presentation == 'labels'",
+                            t("chars_hint_branches", tag = tags$div, class = "mm-note")),
     shiny::conditionalPanel("input.mode == 'ancestral'",
                             t("chars_hint_anc", tag = tags$div, class = "mm-note")),
     tags$input(id = "char_search", type = "search", class = "form-control mm-search",
