@@ -33,6 +33,7 @@ plot_simple_mapping <- function(tree, config) {
   pch_fig          <- config$figure_pch
   fig_size         <- config$figure_size
   label_offset_mult <- config$label_offset_mult %||% 1
+  legend_size      <- config$legend_size %||% 1
   simple_mode      <- config$simple_mode %||% "figures"   # "figures" | "tip_color"
   # Painting only the terminal branches colors a single character: the first one.
   if (simple_mode == "tip_color" && length(characters) > 1L) {
@@ -63,10 +64,11 @@ plot_simple_mapping <- function(tree, config) {
     if (!show_legend) return(invisible(NULL))
     blocks <- .simple_legend_blocks()
     lay    <- .legend_layout(blocks, legend_position, config$legend_layout %||% "vertical",
-                             cex = cex_adj, pt_cex = fig_size, pch = pch_fig)
+                             cex = cex_adj * legend_size, pt_cex = fig_size * legend_size,
+                             pch = pch_fig)
     old_xpd <- par("xpd"); par(xpd = TRUE)
-    .legend_draw_blocks(lay, blocks, cex = cex_adj, pt_cex = fig_size, pch = pch_fig,
-                        filled = pch_fig %in% 21:25)
+    .legend_draw_blocks(lay, blocks, cex = cex_adj * legend_size, pt_cex = fig_size * legend_size,
+                        pch = pch_fig, filled = pch_fig %in% 21:25)
     par(xpd = old_xpd)
     invisible(NULL)
   }
@@ -407,7 +409,8 @@ plot_simple_mapping <- function(tree, config) {
       lay   <- if (show_legend)
         .legend_layout(.simple_legend_blocks(), legend_position_s,
                        config$legend_layout %||% "vertical",
-                       cex = cex_adj, pt_cex = fig_size, pch = pch_fig) else list(w = 0, h = 0)
+                       cex = cex_adj * legend_size, pt_cex = fig_size * legend_size,
+                       pch = pch_fig) else list(w = 0, h = 0)
 
       x_max_total <- x_max_table + if (horiz) 0 else lay$w * 1.1
       ylim <- if (horiz && lay$h > 0) {
@@ -596,6 +599,7 @@ plot_ancestral_branches <- function(tree, edge_colors, config,
        label_size       = config$label_size %||% 1,
        label_color      = config$label_color %||% "black",
        label_offset     = config$label_offset_mult %||% 1,
+       legend_size      = config$legend_size %||% 1,
        legend_labels    = if (config$show_legend %||% TRUE) legend_data$labels,
        legend_colors    = legend_data$colors,
        legend_corner    = config$legend_corner %||% "bottomleft",
@@ -620,6 +624,7 @@ plot_ancestral_branches <- function(tree, edge_colors, config,
       label_size       = config$label_size %||% 1,
       label_color      = config$label_color %||% "black",
       label_offset     = config$label_offset_mult %||% 1,
+      legend_size      = config$legend_size %||% 1,
     legend_labels  = if (!is.null(state_colors) && config$show_legend %||% TRUE) names(state_colors),
     legend_colors  = if (!is.null(state_colors)) unname(state_colors) else NULL,
     legend_corner  = config$legend_corner %||% "bottomleft",
@@ -871,6 +876,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
       label_size      = config$label_size %||% 1,
       label_color     = config$label_color %||% "black",
       label_offset     = config$label_offset_mult %||% 1,
+      legend_size      = config$legend_size %||% 1,
       legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
       legend_corner   = config$legend_corner %||% "bottomleft",
       legend_layout   = config$legend_layout %||% "vertical",
@@ -906,6 +912,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
     label_size      = config$label_size %||% 1,
     label_color     = config$label_color %||% "black",
     label_offset     = config$label_offset_mult %||% 1,
+    legend_size      = config$legend_size %||% 1,
     legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
     legend_corner   = config$legend_corner %||% "bottomleft",
     legend_layout   = config$legend_layout %||% "vertical",
@@ -998,6 +1005,7 @@ plot_superimposed_characters <- function(tree, config,
        label_size       = config$label_size %||% 1,
        label_color      = config$label_color %||% "black",
        label_offset     = config$label_offset_mult %||% 1,
+       legend_size      = config$legend_size %||% 1,
        legend_by_char   = if (config$show_legend %||% TRUE) legend_data$by_char,
        legend_corner    = config$legend_corner %||% "bottomleft",
        legend_layout    = config$legend_layout %||% "vertical",
@@ -1021,6 +1029,7 @@ plot_superimposed_characters <- function(tree, config,
       label_size       = config$label_size %||% 1,
       label_color      = config$label_color %||% "black",
       label_offset     = config$label_offset_mult %||% 1,
+      legend_size      = config$legend_size %||% 1,
     legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
     legend_corner   = config$legend_corner %||% "bottomleft",
     legend_layout   = config$legend_layout %||% "vertical",

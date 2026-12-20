@@ -71,6 +71,7 @@
                                        label_offset     = 1,
                                        show_legend      = TRUE,
                                        legend_layout    = "vertical",
+                                       legend_size      = 1,
                                        missing_colors   = NULL,
                                        show_nodes       = FALSE,
                                        node_shape       = "circle",
@@ -88,6 +89,8 @@
   config$label_color <- label_color
   config$show_legend <- isTRUE(show_legend)
   config$legend_layout <- match.arg(legend_layout, c("vertical", "horizontal"))
+  .emtree_validate_legend_size(legend_size)
+  config$legend_size <- legend_size
   # Internal-node figures (ancestral reconstruction only)
   config$show_nodes <- isTRUE(show_nodes)
   config$node_shape <- .emtree_node_pch(node_shape)
@@ -247,6 +250,9 @@
 #'                           \code{"vertical"} (default, stacked) or
 #'                           \code{"horizontal"} (side by side). Symbols, state
 #'                           names and titles are aligned in both.
+#' @param legend_size        Multiplier of the automatic legend size (symbols,
+#'                           state names and titles; default \code{1}). The space
+#'                           reserved for the legend grows with it.
 #' @param missing_colors     Colors for missing (\code{"?"}) and inapplicable
 #'                           (\code{"-"}) tips in simple mapping and in the
 #'                           ancestral reconstruction with the default
@@ -305,6 +311,7 @@ execute_phylogeny <- function(phylogeny, character_data,
                               label_color          = "black",
                               show_legend          = TRUE,
                               legend_layout        = "vertical",
+                              legend_size          = 1,
                               missing_colors       = NULL,
                               show_nodes           = FALSE,
                               node_shape           = "circle",
@@ -372,6 +379,7 @@ execute_phylogeny <- function(phylogeny, character_data,
                                            label_offset     = label_offset,
                                            show_legend      = show_legend,
                                            legend_layout    = legend_layout,
+                                           legend_size      = legend_size,
                                            missing_colors   = missing_colors,
                                            show_nodes       = show_nodes,
                                            node_shape       = node_shape,

@@ -923,6 +923,7 @@
                        label_offset     = input$label_offset %||% 1,
                        show_legend      = isTRUE(input$show_legend %||% TRUE),
                        legend_layout    = input$legend_layout %||% "vertical",
+                       legend_size      = input$legend_size %||% 1,
                        show_nodes       = mt == 2L && isTRUE(input$show_nodes),
                        node_shape       = as.integer(input$node_shape %||% "21"),
                        node_size        = input$node_size %||% 1))

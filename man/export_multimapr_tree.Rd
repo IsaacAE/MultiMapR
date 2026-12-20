@@ -30,6 +30,7 @@ export_multimapr_tree(
   legend_corner = "bottomleft",
   legend_title = NULL,
   legend_layout = "vertical",
+  legend_size = 1,
   overlay_fn = NULL,
   hide_fan_labels = FALSE,
   header_labels = NULL,
@@ -128,6 +129,10 @@ When not \code{NULL}, takes precedence over \code{legend_labels} /
 \item{legend_layout}{Grouped legend: \code{"vertical"} (default) stacks one block
 per character; \code{"horizontal"} places them side by side.
 Symbols, state names and titles are aligned in both.}
+
+\item{legend_size}{Multiplier of the automatic legend size (symbols, state
+names and titles; default \code{1}). The space reserved for
+the legend grows with it.}
 
 \item{overlay_fn}{Optional function called after the legend, inside the open device,
 with \code{par("usr")} already set. Receives \code{pp}, \code{cex_adj},

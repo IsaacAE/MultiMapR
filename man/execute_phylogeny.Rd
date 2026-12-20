@@ -27,6 +27,7 @@ execute_phylogeny(
   label_color = "black",
   show_legend = TRUE,
   legend_layout = "vertical",
+  legend_size = 1,
   missing_colors = NULL,
   show_nodes = FALSE,
   node_shape = "circle",
@@ -141,6 +142,10 @@ is reserved for it.}
 \code{"vertical"} (default, stacked) or
 \code{"horizontal"} (side by side). Symbols, state
 names and titles are aligned in both.}
+
+\item{legend_size}{Multiplier of the automatic legend size (symbols,
+state names and titles; default \code{1}). The space
+reserved for the legend grows with it.}
 
 \item{missing_colors}{Colors for missing (\code{"?"}) and inapplicable
 (\code{"-"}) tips in simple mapping and in the

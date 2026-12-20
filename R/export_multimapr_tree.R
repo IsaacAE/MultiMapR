@@ -810,6 +810,14 @@
   pch
 }
 
+#' Checks the legend size multiplier
+#' @noRd
+.emtree_validate_legend_size <- function(legend_size) {
+  if (!is.numeric(legend_size) || length(legend_size) != 1L || is.na(legend_size) ||
+      legend_size <= 0)
+    stop("`legend_size` must be a positive number.")
+}
+
 #' Checks the tip-label offset multiplier
 #' @noRd
 .emtree_validate_label_offset <- function(label_offset) {
@@ -971,6 +979,9 @@
 #' @param label_size     Multiplier of the automatic tip-label size (default \code{1}).
 #' @param label_color    Color of the tip labels (default \code{"black"}).
 #' @param legend_title   Single legend block title string (legacy mode). \code{NULL} = no title.
+#' @param legend_size    Multiplier of the automatic legend size (symbols, state
+#'                      names and titles; default \code{1}). The space reserved for
+#'                      the legend grows with it.
 #' @param legend_layout  Grouped legend: \code{"vertical"} (default) stacks one block
 #'                       per character; \code{"horizontal"} places them side by side.
 #'                       Symbols, state names and titles are aligned in both.
@@ -1035,6 +1046,7 @@ export_multimapr_tree <- function(tree,
                                   legend_corner    = "bottomleft",
                                   legend_title     = NULL,
                                   legend_layout    = "vertical",
+                                  legend_size      = 1,
                                   overlay_fn       = NULL,
                                   hide_fan_labels  = FALSE,
                                   header_labels    = NULL,
@@ -1049,6 +1061,7 @@ export_multimapr_tree <- function(tree,
   branch_angle <- .emtree_branch_angle(branch_angle)
   .emtree_validate_labels(show_labels, label_size, label_color)
   legend_layout <- match.arg(legend_layout, c("vertical", "horizontal"))
+  .emtree_validate_legend_size(legend_size)
   node_pch      <- .emtree_node_pch(node_shape)
   .emtree_validate_node_size(node_size)
   .emtree_validate_filename(filename)
@@ -1155,7 +1168,7 @@ export_multimapr_tree <- function(tree,
   }
   adjusted_offset_range <- offset_range / scale_h
   lwd_vec               <- lwd * (0.95 ^ (seq_len(N) - 1L))
-  cex_legend            <- max(0.5, min(1.0, 10 / (n_tips + 10)))
+  cex_legend            <- max(0.5, min(1.0, 10 / (n_tips + 10))) * legend_size
 
   mar_base <- c(1, 1, 1, 4)
 
@@ -1389,6 +1402,7 @@ plot_multimapr_screen <- function(tree,
                                   legend_corner    = "bottomleft",
                                   legend_title     = NULL,
                                   legend_layout    = "vertical",
+                                  legend_size      = 1,
                                   overlay_fn       = NULL,
                                   hide_fan_labels  = FALSE,
                                   header_labels    = NULL,
@@ -1403,6 +1417,7 @@ plot_multimapr_screen <- function(tree,
   .emtree_validate_labels(show_labels, label_size, label_color)
   .emtree_validate_label_offset(label_offset)
   legend_layout <- match.arg(legend_layout, c("vertical", "horizontal"))
+  .emtree_validate_legend_size(legend_size)
   node_pch      <- .emtree_node_pch(node_shape)
   .emtree_validate_node_size(node_size)
 
@@ -1441,7 +1456,7 @@ plot_multimapr_screen <- function(tree,
   lwd_vec <- lwd * (0.95 ^ (seq_len(N) - 1L))
   auto_step_in <- if (offset_range == 0.1 && N > 1L && type == "phylogram")
     .emtree_lane_step_in(lwd_vec)
-  cex_legend <- max(0.5, min(1.0, 10 / (n_tips + 10)))
+  cex_legend <- max(0.5, min(1.0, 10 / (n_tips + 10))) * legend_size
 
   mar_base <- c(1, 1, 1, 4)
 
