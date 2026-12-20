@@ -68,6 +68,7 @@
                                        show_labels      = TRUE,
                                        label_size       = 1,
                                        label_color      = "black",
+                                       label_offset     = 1,
                                        show_legend      = TRUE,
                                        legend_layout    = "vertical",
                                        missing_colors   = NULL,
@@ -80,6 +81,8 @@
   # NA (not NULL) marks the stretched layout, so `%||% 45` downstream keeps it
   config$branch_angle <- .emtree_branch_angle(branch_angle) %||% NA_real_
   .emtree_validate_labels(show_labels, label_size, label_color)
+  .emtree_validate_label_offset(label_offset)
+  config$label_offset_mult <- label_offset
   config$show_labels <- show_labels
   config$label_size  <- label_size
   config$label_color <- label_color
@@ -136,7 +139,7 @@
     phy_tmp$edge.length <- rep(1, nrow(phy_tmp$edge))
   }
   max_depth <- max(node.depth.edgelength(phy_tmp))
-  config$label_offset <- max_depth * 0.025
+  config$label_offset <- max_depth * 0.025 * label_offset
 
   # Dispatch to the graphics controller (core_render.R); plot_ancestral_reconstruction()
   # handles multi_function (1 = branch overlay, 2 = reconstruction + tip figures).
@@ -179,7 +182,10 @@
 #'                           \code{FALSE} leaves the tree in the original tip
 #'                           order. \code{"right"} ladderizes in the opposite
 #'                           direction (larger subclade at the top).
-#' @param label_offset       Distance between tips and labels (default 0.3).
+#' @param label_offset       Multiplier of the automatic distance between the tips
+#'                           and their labels (default \code{1}; \code{2} doubles
+#'                           it, \code{0} puts the labels against the tips). In a
+#'                           fan it scales the gap before the labels.
 #' @param sep                CSV field separator (default ",").
 #'                           Only used when file paths are passed.
 #' @param species_col        Species column in the CSV: integer index or column
@@ -282,7 +288,7 @@ execute_phylogeny <- function(phylogeny, character_data,
                               branch_width         = 2,
                               use_edge_length      = NULL,
                               ladderize            = TRUE,
-                              label_offset         = 0.3,
+                              label_offset         = 1,
                               sep                  = ",",
                               species_col          = 1,
                               normalize_spaces     = FALSE,
@@ -363,6 +369,7 @@ execute_phylogeny <- function(phylogeny, character_data,
                                            show_labels      = show_labels,
                                            label_size       = label_size,
                                            label_color      = label_color,
+                                           label_offset     = label_offset,
                                            show_legend      = show_legend,
                                            legend_layout    = legend_layout,
                                            missing_colors   = missing_colors,

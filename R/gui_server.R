@@ -920,6 +920,7 @@
                        show_labels      = isTRUE(input$show_labels %||% TRUE),
                        label_size       = input$label_size %||% 1,
                        label_color      = input$label_color %||% "#000000",
+                       label_offset     = input$label_offset %||% 1,
                        show_legend      = isTRUE(input$show_legend %||% TRUE),
                        legend_layout    = input$legend_layout %||% "vertical",
                        show_nodes       = mt == 2L && isTRUE(input$show_nodes),

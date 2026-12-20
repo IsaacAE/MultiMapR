@@ -10,7 +10,7 @@ execute_phylogeny(
   branch_width = 2,
   use_edge_length = NULL,
   ladderize = TRUE,
-  label_offset = 0.3,
+  label_offset = 1,
   sep = ",",
   species_col = 1,
   normalize_spaces = FALSE,
@@ -60,7 +60,10 @@ larger subclade is always at the bottom
 order. \code{"right"} ladderizes in the opposite
 direction (larger subclade at the top).}
 
-\item{label_offset}{Distance between tips and labels (default 0.3).}
+\item{label_offset}{Multiplier of the automatic distance between the tips
+and their labels (default \code{1}; \code{2} doubles
+it, \code{0} puts the labels against the tips). In a
+fan it scales the gap before the labels.}
 
 \item{sep}{CSV field separator (default ",").
 Only used when file paths are passed.}
@@ -95,11 +98,15 @@ palette has fewer colors than selected states.}
 reconstructions. Defaults to magenta
 (\code{"#FF00FF"}) when NULL.}
 
-\item{terminal_stretch}{Multiplier for terminal (tip) branches when the
-tree has no real edge lengths (the usual case for
-character-mapping cladograms). Internal branches
-stay at length 1 so the topology is preserved;
-only tip labels/colors get more visual space.
+\item{terminal_stretch}{Multiplier for the terminal (tip) branches, in simple
+mapping and in every ancestral reconstruction mode,
+so tip labels and colors get more visual space.
+Without real edge lengths (the usual case for
+character-mapping cladograms) internal branches
+stay at length 1 and the topology is preserved;
+with real lengths the terminal ones are multiplied,
+so the tree stops being proportional. In a cladogram
+the tips always stay aligned.
 Default \code{1} (no change).}
 
 \item{tip_end}{Style of the free branch ends (any topology),

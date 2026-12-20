@@ -810,6 +810,14 @@
   pch
 }
 
+#' Checks the tip-label offset multiplier
+#' @noRd
+.emtree_validate_label_offset <- function(label_offset) {
+  if (!is.numeric(label_offset) || length(label_offset) != 1L || is.na(label_offset) ||
+      label_offset < 0)
+    stop("`label_offset` must be a non-negative number.")
+}
+
 #' Lane step (inches) that makes the layers of a phylogram touch
 #' @noRd
 .emtree_lane_step_in <- function(lwd_vec) mean(lwd_vec) / 96 * 1.05
@@ -911,9 +919,11 @@
 #'                      \code{"cladogram"} or \code{"fan"}.
 #' @param format        Output format: \code{"png"} (default) or \code{"pdf"}.
 #' @param lwd           Branch width (default: \code{3}).
-#' @param label_offset  Distance between the tip endpoints and their
-#'                      labels, in data coordinate units
-#'                      (default: \code{0.3}).
+#' @param label_offset  Multiplier of the automatic distance between the tip
+#'                      endpoints and their labels (2.5\% of the tree depth; in a
+#'                      fan, a gap proportional to the label size). \code{1}
+#'                      (default) keeps the automatic distance, \code{2}
+#'                      doubles it and \code{0} puts the labels against the tips.
 #' @param offset_range  Total amplitude of the Y offset range. The vector
 #'                      \code{offsets_y} is built as
 #'                      \code{seq(-range, range, length.out = N)}.
@@ -1006,7 +1016,7 @@ export_multimapr_tree <- function(tree,
                                   type             = "phylogram",
                                   format           = "png",
                                   lwd              = 3,
-                                  label_offset     = 0.3,
+                                  label_offset     = 1,
                                   offset_range     = 0.1,
                                   use_edge_length  = TRUE,
                                   ladderize        = FALSE,
@@ -1059,8 +1069,7 @@ export_multimapr_tree <- function(tree,
 
   if (!is.numeric(lwd)          || length(lwd) != 1L || lwd <= 0)
     stop("`lwd` must be a positive number.")
-  if (!is.numeric(label_offset) || length(label_offset) != 1L)
-    stop("`label_offset` must be a numeric scalar.")
+  .emtree_validate_label_offset(label_offset)
   if (!is.numeric(offset_range) || length(offset_range) != 1L || offset_range < 0)
     stop("`offset_range` must be a non-negative number.")
   if (!is.numeric(mar) || length(mar) != 4L)
@@ -1133,7 +1142,7 @@ export_multimapr_tree <- function(tree,
   if (is.null(phy_tmp$edge.length)) phy_tmp$edge.length <- rep(1, nrow(phy_tmp$edge))
   max_depth <- max(node.depth.edgelength(phy_tmp))
 
-  label_offset_adj <- max_depth * 0.025 * scale_w
+  label_offset_adj <- max_depth * 0.025 * scale_w * label_offset
 
   # Phylogram with the default offset: the lane step follows the branch width
   # (in inches) instead of a data-unit step that depends on the number of tips.
@@ -1211,7 +1220,8 @@ export_multimapr_tree <- function(tree,
           yy_t              <- pp_tmp$yy[seq_len(n_tips)]
           R_max_overlay     <- max(sqrt(xx_t^2 + yy_t^2))
           n_chars_overlay   <- length(color_list)   # number of characters = number of histories
-          radius_labels     <- R_max_overlay * (1.06 + 0.10 * n_chars_overlay)
+          radius_labels     <- R_max_overlay * (1.06 + 0.10 * n_chars_overlay +
+                                                 0.05 * max(0, label_offset - 1))
           max_nc            <- max(nchar(tree$tip.label))
           label_w_est       <- if (show_labels) max_nc * R_max_overlay * 0.018 * cex_label else 0
           radius_total      <- radius_labels + label_w_est + R_max_overlay * 0.05
@@ -1281,7 +1291,7 @@ export_multimapr_tree <- function(tree,
       yy_tips <- pp$yy[seq_len(n_tips)]
       angles  <- atan2(yy_tips, xx_tips)
       R_tips  <- sqrt(xx_tips^2 + yy_tips^2)
-      gap_u   <- strwidth("m", cex = cex_adj) * 1.5
+      gap_u   <- strwidth("m", cex = cex_adj) * 1.5 * label_offset
 
       if (!hide_fan_labels && show_labels) {
         old_xpd <- par("xpd")
@@ -1325,7 +1335,7 @@ export_multimapr_tree <- function(tree,
         .ov_xx    <- pp$xx[seq_len(n_tips)]
         .ov_yy    <- pp$yy[seq_len(n_tips)]
         .ov_Rtips <- sqrt(.ov_xx^2 + .ov_yy^2)
-        .ov_gapu  <- strwidth("m", cex = cex_adj) * 1.5
+        .ov_gapu  <- strwidth("m", cex = cex_adj) * 1.5 * label_offset
       } else {
         .ov_Rtips <- NULL
         .ov_gapu  <- NULL
@@ -1363,7 +1373,7 @@ plot_multimapr_screen <- function(tree,
                                   color_list,
                                   type             = "phylogram",
                                   lwd              = 3,
-                                  label_offset     = 0.3,
+                                  label_offset     = 1,
                                   offset_range     = 0.1,
                                   use_edge_length  = TRUE,
                                   ladderize        = FALSE,
@@ -1391,6 +1401,7 @@ plot_multimapr_screen <- function(tree,
   .emtree_lend_code(tip_end)   # validates tip_end
   branch_angle <- .emtree_branch_angle(branch_angle)
   .emtree_validate_labels(show_labels, label_size, label_color)
+  .emtree_validate_label_offset(label_offset)
   legend_layout <- match.arg(legend_layout, c("vertical", "horizontal"))
   node_pch      <- .emtree_node_pch(node_shape)
   .emtree_validate_node_size(node_size)
@@ -1424,7 +1435,7 @@ plot_multimapr_screen <- function(tree,
   phy_tmp <- tree
   if (is.null(phy_tmp$edge.length)) phy_tmp$edge.length <- rep(1, nrow(phy_tmp$edge))
   max_depth <- max(node.depth.edgelength(phy_tmp))
-  label_offset_adj <- max_depth * 0.025 * scale_w
+  label_offset_adj <- max_depth * 0.025 * scale_w * label_offset
 
   adjusted_offset_range <- offset_range / scale_h
   lwd_vec <- lwd * (0.95 ^ (seq_len(N) - 1L))
@@ -1484,7 +1495,7 @@ plot_multimapr_screen <- function(tree,
     yy_tips <- pp$yy[seq_len(n_tips)]
     angles  <- atan2(yy_tips, xx_tips)
     R_tips  <- sqrt(xx_tips^2 + yy_tips^2)
-    gap_u   <- strwidth("m", cex = cex_adj) * 1.5
+    gap_u   <- strwidth("m", cex = cex_adj) * 1.5 * label_offset
 
     if (!hide_fan_labels && show_labels) {
       old_xpd <- par("xpd"); par(xpd = NA)
@@ -1524,7 +1535,7 @@ plot_multimapr_screen <- function(tree,
       .ov_xx    <- pp$xx[seq_len(n_tips)]
       .ov_yy    <- pp$yy[seq_len(n_tips)]
       .ov_Rtips <- sqrt(.ov_xx^2 + .ov_yy^2)
-      .ov_gapu  <- strwidth("m", cex = cex_adj) * 1.5
+      .ov_gapu  <- strwidth("m", cex = cex_adj) * 1.5 * label_offset
     } else {
       .ov_Rtips <- NULL
       .ov_gapu  <- NULL

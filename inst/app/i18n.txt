@@ -215,6 +215,7 @@ legend_vertical|Uno debajo de otro|Stacked vertically
 legend_horizontal|Uno junto a otro|Side by side
 show_labels|Mostrar nombres de las terminales|Show tip labels
 label_size|Tamaño de los nombres|Label size
+label_offset|Separación entre punta y nombre|Gap between tip and label
 label_color|Color de los nombres|Label color
 tip_bl|Con longitudes de rama reales las ramas terminales se multiplican y el árbol deja de ser proporcional.|With real branch lengths the terminal branches are multiplied and the tree is no longer proportional.
 step_view|Leyenda y vista|Legend and view

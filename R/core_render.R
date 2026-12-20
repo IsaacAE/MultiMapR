@@ -32,6 +32,7 @@ plot_simple_mapping <- function(tree, config) {
   tree_type        <- config$tree_type
   pch_fig          <- config$figure_pch
   fig_size         <- config$figure_size
+  label_offset_mult <- config$label_offset_mult %||% 1
   simple_mode      <- config$simple_mode %||% "figures"   # "figures" | "tip_color"
   # Painting only the terminal branches colors a single character: the first one.
   if (simple_mode == "tip_color" && length(characters) > 1L) {
@@ -125,7 +126,8 @@ plot_simple_mapping <- function(tree, config) {
 
         # Rough xlim to open the canvas (will be tightened after measuring)
         rough_label_w <- max_tip_radius * 0.018 * cex_adj * max_label_nchar
-        rough_total <- max_tip_radius * 1.06 + rough_label_w + max_tip_radius * 0.05
+        rough_total <- max_tip_radius * 1.06 + rough_label_w + max_tip_radius * 0.05 +
+          max_tip_radius * 0.018 * cex_adj * 1.5 * max(0, label_offset_mult - 1)
         xlim_fan    <- c(-rough_total, rough_total)
 
         plot(tree,
@@ -147,7 +149,7 @@ plot_simple_mapping <- function(tree, config) {
         tip_radius2 <- sqrt(xx_tip2^2 + yy_tip2^2)
         R_tips2     <- max(tip_radius2)
 
-        gap_u2        <- strwidth("m", cex = cex_adj) * 1.5
+        gap_u2        <- strwidth("m", cex = cex_adj) * 1.5 * label_offset_mult
         radius_labels2 <- R_tips2 + gap_u2
 
         old_xpd <- par("xpd"); par(xpd = TRUE)
@@ -171,7 +173,7 @@ plot_simple_mapping <- function(tree, config) {
         radius_last      <- radius_base + (n_chars - 1L) * radius_step
 
         # Space between last ring and label
-        gap_label         <- radius_step * 0.5
+        gap_label         <- radius_step * 0.5 * label_offset_mult
         radius_labels     <- radius_last + gap_label
 
         # Step 3: estimate total radius including tip labels
@@ -593,6 +595,7 @@ plot_ancestral_branches <- function(tree, edge_colors, config,
        show_labels      = config$show_labels %||% TRUE,
        label_size       = config$label_size %||% 1,
        label_color      = config$label_color %||% "black",
+       label_offset     = config$label_offset_mult %||% 1,
        legend_labels    = if (config$show_legend %||% TRUE) legend_data$labels,
        legend_colors    = legend_data$colors,
        legend_corner    = config$legend_corner %||% "bottomleft",
@@ -616,6 +619,7 @@ plot_ancestral_branches <- function(tree, edge_colors, config,
       show_labels      = config$show_labels %||% TRUE,
       label_size       = config$label_size %||% 1,
       label_color      = config$label_color %||% "black",
+      label_offset     = config$label_offset_mult %||% 1,
     legend_labels  = if (!is.null(state_colors) && config$show_legend %||% TRUE) names(state_colors),
     legend_colors  = if (!is.null(state_colors)) unname(state_colors) else NULL,
     legend_corner  = config$legend_corner %||% "bottomleft",
@@ -754,7 +758,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
       radius_step        <- max_tip_radius * 0.10
       n_chars_overlay    <- length(characters)
       radius_last        <- radius_base + (n_chars_overlay - 1L) * radius_step
-      gap_label          <- radius_step * 0.5
+      gap_label          <- radius_step * 0.5 * (config$label_offset_mult %||% 1)
       radius_labels      <- radius_last + gap_label
       gap_tangent        <- radius_step * 0.55
 
@@ -866,6 +870,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
       show_labels     = config$show_labels %||% TRUE,
       label_size      = config$label_size %||% 1,
       label_color     = config$label_color %||% "black",
+      label_offset     = config$label_offset_mult %||% 1,
       legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
       legend_corner   = config$legend_corner %||% "bottomleft",
       legend_layout   = config$legend_layout %||% "vertical",
@@ -900,6 +905,7 @@ plot_ancestral_with_terminals <- function(tree, config) {
     show_labels     = config$show_labels %||% TRUE,
     label_size      = config$label_size %||% 1,
     label_color     = config$label_color %||% "black",
+    label_offset     = config$label_offset_mult %||% 1,
     legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
     legend_corner   = config$legend_corner %||% "bottomleft",
     legend_layout   = config$legend_layout %||% "vertical",
@@ -991,6 +997,7 @@ plot_superimposed_characters <- function(tree, config,
        show_labels      = config$show_labels %||% TRUE,
        label_size       = config$label_size %||% 1,
        label_color      = config$label_color %||% "black",
+       label_offset     = config$label_offset_mult %||% 1,
        legend_by_char   = if (config$show_legend %||% TRUE) legend_data$by_char,
        legend_corner    = config$legend_corner %||% "bottomleft",
        legend_layout    = config$legend_layout %||% "vertical",
@@ -1013,6 +1020,7 @@ plot_superimposed_characters <- function(tree, config,
       show_labels      = config$show_labels %||% TRUE,
       label_size       = config$label_size %||% 1,
       label_color      = config$label_color %||% "black",
+      label_offset     = config$label_offset_mult %||% 1,
     legend_by_char  = if (config$show_legend %||% TRUE) legend_data$by_char,
     legend_corner   = config$legend_corner %||% "bottomleft",
     legend_layout   = config$legend_layout %||% "vertical",

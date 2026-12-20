@@ -131,7 +131,7 @@ a cladogram) are disabled with an explanation rather than hidden.
 | **B · Characters** | Searchable list with the number of states and % missing per character. Selection order is drawing order; ancestral reconstruction keeps the first 5 and says so. |
 | **C · States and colours** | A global palette plus one card per character: every observed state can be recoloured or unticked (unticked states are drawn in grey). `?` (missing) and `-` (inapplicable) get their own colour per character in simple mapping and in the depth-weighted majority reconstruction (grey by default, and they appear in the legend); they take the ambiguity colour under Fitch. |
 | **D · Tree** | Phylogram / cladogram / fan, branch lengths, ladderisation, branch width and terminal-branch stretch; for cladograms, the shape of the branch tips (round / flat / square) and the branch angle (30–60°, or stretched to the full width). |
-| **E · Legend and view** | Legend on / off, its corner and whether the characters are stacked or side by side; species names on / off, with their size and colour; preview height. |
+| **E · Legend and view** | Legend on / off, its corner and whether the characters are stacked or side by side; species names on / off, with their size, distance to the tips and colour; preview height. |
 | **F · Export** | PNG (300 dpi) or vector PDF, file name, automatic or custom dimensions in inches, "Download", "Save to Exports/" and an "Export preview" at the chosen size. |
 
 The preview regenerates whenever an option changes, with the same proportions
@@ -353,6 +353,7 @@ execute_phylogeny(tree, chars,
 | `show_labels` | `TRUE` | Draw the species names. Hidden labels free their space for the tree and the terminal figures. |
 | `label_size` | `1` | Multiplier of the automatic label size (which already depends on the number of terminals). |
 | `label_color` | `"black"` | Colour of the species names (R colour name or hex code). |
+| `label_offset` | `1` | Multiplier of the automatic gap between the tips and their names (`2` doubles it, `0` puts the names against the tips). In a fan it scales the gap before the labels. |
 | `show_legend` | `TRUE` | Draw the legend of character states; when `FALSE` no space is reserved for it. |
 | `legend_layout` | `"vertical"` | One legend block per character, stacked (`"vertical"`) or side by side (`"horizontal"`). Symbols, state names and titles are aligned across blocks, and the space the legend needs is reserved beside or below the tree. |
 

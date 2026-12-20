@@ -11,7 +11,7 @@ export_multimapr_tree(
   type = "phylogram",
   format = "png",
   lwd = 3,
-  label_offset = 0.3,
+  label_offset = 1,
   offset_range = 0.1,
   use_edge_length = TRUE,
   ladderize = FALSE,
@@ -55,9 +55,11 @@ The correct extension is added automatically.}
 
 \item{lwd}{Branch width (default: \code{3}).}
 
-\item{label_offset}{Distance between the tip endpoints and their
-labels, in data coordinate units
-(default: \code{0.3}).}
+\item{label_offset}{Multiplier of the automatic distance between the tip
+endpoints and their labels (2.5\\% of the tree depth; in a
+fan, a gap proportional to the label size). \code{1}
+(default) keeps the automatic distance, \code{2}
+doubles it and \code{0} puts the labels against the tips.}
 
 \item{offset_range}{Total amplitude of the Y offset range. The vector
 \code{offsets_y} is built as
@@ -78,10 +80,12 @@ at top). Must match the value used in
 \code{execute_phylogeny()} to ensure export and screen
 render are identical.}
 
-\item{terminal_stretch}{Multiplier applied only to the terminal (tip) branches
-when the tree has no real edge lengths, so tip labels and
-colors get more visual space. Internal branches stay at
-length 1 and the topology is preserved. Default \code{1}.}
+\item{terminal_stretch}{Multiplier applied only to the terminal (tip) branches,
+so tip labels and colors get more visual space. Without
+real edge lengths internal branches stay at length 1 and
+the topology is preserved; with real lengths the terminal
+ones are multiplied, so the tree is no longer proportional.
+In a cladogram the tips always stay aligned. Default \code{1}.}
 
 \item{tip_end}{Style of the free branch ends (any topology),
 \code{"round"} (default), \code{"butt"} or \code{"square"}.

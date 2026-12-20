@@ -492,6 +492,8 @@
     shiny::conditionalPanel("input.show_labels",
       shiny::sliderInput("label_size", t("label_size"), min = 0.4, max = 2.5,
                          value = 1, step = 0.1, pre = "\u00D7", ticks = FALSE),
+      shiny::sliderInput("label_offset", t("label_offset"), min = 0, max = 4,
+                         value = 1, step = 0.25, pre = "\u00D7", ticks = FALSE),
       tags$div(class = "mm-ambig-row mb-3",
                t("label_color", class = "mm-grow"),
                .gui_color_input("label_color", "#000000", label = tr("label_color"),
