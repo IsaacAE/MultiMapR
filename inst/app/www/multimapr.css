@@ -311,9 +311,9 @@ button, .btn, input, select, .form-control, .form-select, a, label, .mm-charrow,
 .mm-matrix td { min-width: 22px; height: 22px; padding: 0 3px; text-align: center; white-space: nowrap; cursor: default;
   border-right: 1px solid var(--mm-mx-border); border-bottom: 1px solid var(--mm-mx-border); }
 .mm-matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--mm-surface2); color: var(--mm-ink2);
-  font-weight: 600; font-size: 10.5px; vertical-align: bottom; text-align: center; padding: 5px 2px;
+  font-weight: 600; font-size: 12.5px; vertical-align: bottom; text-align: center; padding: 5px 2px;
   border-right: 1px solid var(--mm-border); border-bottom: 2px solid var(--mm-border2); }
-.mm-matrix thead th span { display:inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 130px; overflow: hidden; text-overflow: ellipsis; }
+.mm-matrix thead th span { display:inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 150px; overflow: hidden; text-overflow: ellipsis; }
 .mm-matrix tbody th { position: sticky; left: 0; z-index: 1; background: var(--mm-surface); color: var(--mm-ink);
   font-family: var(--mm-sans); font-style: italic; font-weight: 500; font-size: 12.5px; text-align: left; white-space: nowrap; padding: 0 10px;
   border-right: 2px solid var(--mm-border2); border-bottom: 1px solid var(--mm-border); }
