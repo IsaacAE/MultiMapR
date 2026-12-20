@@ -226,8 +226,14 @@ plot_character_stats <- function(character_data, characters = NULL,
     old_par  <- par(mar = c(4, left_mar, 3, 9), xpd = NA)
     on.exit(par(old_par))
 
+    # Names as large as the row pitch allows (about 85% of it), never above 1:
+    # a fixed 30 / n_chars shrank them to 0.35 with many characters even though
+    # the figure is tall enough (0.28 in per row) to read them.
+    pitch_in  <- par("pin")[2L] / n_chars
+    cex_names <- min(1, max(0.35, 0.85 * pitch_in / par("cin")[2L]))
+
     barplot(mat, horiz = TRUE, col = colors[rownames(mat)], border = border,
-            lwd = 0.6, las = 1, cex.names = min(0.9, max(0.35, 30 / n_chars)),
+            lwd = 0.6, las = 1, cex.names = cex_names,
             xlab = "Number of taxa",
             main = "Character data completeness")
 
