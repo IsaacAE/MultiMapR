@@ -20,8 +20,11 @@ summarize. Defaults to every column except
 A data.frame with one row per character and columns:
 \code{character}, \code{n_taxa}, \code{n_missing}, \code{pct_missing},
 \code{n_inapplicable}, \code{pct_inapplicable}, \code{n_scored},
-\code{n_states}. An extra \code{"TOTAL"} row aggregates across all
-summarized characters (percentages over the pooled cell count).
+\code{n_states}, and the parsimony columns \code{min_steps},
+\code{max_steps}, \code{parsimony_class} and \code{informative} (see
+\code{\link{character_informativeness}}). An extra \code{"TOTAL"} row
+aggregates across all summarized characters (percentages over the pooled
+cell count; the parsimony columns are \code{NA} there).
 }
 \description{
 For each character column, counts how many taxa are scored \code{"?"}

@@ -423,6 +423,7 @@
                             t("chars_hint_branches", tag = tags$div, class = "mm-note")),
     shiny::conditionalPanel("input.mode == 'ancestral'",
                             t("chars_hint_anc", tag = tags$div, class = "mm-note")),
+    shiny::checkboxInput("only_informative", t("only_informative"), FALSE),
     tags$input(id = "char_search", type = "search", class = "form-control mm-search",
                placeholder = tr("search_ph"), `data-i18n-ph` = "search_ph",
                `aria-label` = tr("search_ph"), autocomplete = "off"),
@@ -650,6 +651,14 @@
                   code("?"),            t("help_missing"),
                   code("-"),            t("help_inapp")),
          t("help_poly_draw", tag = tags$div, class = "mm-note", style = "margin-top:10px")),
+
+    card("help_informative",
+         tags$div(class = "mm-codes",
+                  code(t("info_informative")),   t("help_info_informative"),
+                  code(t("info_constant")),      t("help_info_constant"),
+                  code(t("info_autapomorphic")), t("help_info_autapomorphic"),
+                  code(t("info_no_data")),       t("help_info_no_data")),
+         t("help_info_rule", tag = tags$div, class = "mm-note", style = "margin-top:10px")),
 
     card("help_modes",
          tags$div(class = "mm-modes",

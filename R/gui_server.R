@@ -346,6 +346,7 @@
         if (max(body$n_states, na.rm = TRUE) <= 2) tr("kpi_binary", rng[1], rng[2])
         else tr("kpi_multistate", rng[1], rng[2])
       } else tr("kpi_states_max", max(body$n_states, na.rm = TRUE))
+      chars_note <- paste(chars_note, tr("kpi_informative", sum(body$informative, na.rm = TRUE)), sep = " \u00B7 ")
       kpi <- function(cls, label, value, note) {
         tags$div(class = paste("mm-kpi", cls),
                  tags$div(class = "mm-kpi-label", label),
@@ -394,6 +395,9 @@
         r <- body[i, ]
         tags$tr(tags$td(class = "mm-id", `data-v` = r$character, r$character),
                 tags$td(class = "mm-num", `data-v` = r$n_states, r$n_states),
+                tags$td(`data-v` = r$parsimony_class,
+                        tags$span(class = paste("mm-info", paste0("mm-info-", r$parsimony_class)),
+                                  tr(paste0("info_", r$parsimony_class)))),
                 tags$td(class = "mm-num", `data-v` = r$n_scored, r$n_scored),
                 tags$td(class = "mm-num", `data-v` = r$n_missing, cnt(r$n_missing, r$pct_missing)),
                 tags$td(class = "mm-num", `data-v` = r$n_inapplicable,
@@ -402,12 +406,14 @@
       })
       tags$table(class = "mm-table",
                  tags$thead(tags$tr(th(1, "col_character"), th(2, "col_states", TRUE),
-                                    th(3, "col_scored", TRUE, "mm-c-s"),
-                                    th(4, "col_missing", TRUE, "mm-c-m"),
-                                    th(5, "col_inapp", TRUE, "mm-c-i"),
+                                    th(3, "col_info"),
+                                    th(4, "col_scored", TRUE, "mm-c-s"),
+                                    th(5, "col_missing", TRUE, "mm-c-m"),
+                                    th(6, "col_inapp", TRUE, "mm-c-i"),
                                     tags$th(scope = "col", tr("col_dist")))),
                  tags$tbody(rows),
                  tags$tfoot(tags$tr(tags$td("TOTAL"), tags$td(class = "mm-num", ""),
+                                    tags$td(tr("n_info_short", sum(body$informative, na.rm = TRUE))),
                                     tags$td(class = "mm-num", tot$n_scored),
                                     tags$td(class = "mm-num", cnt(tot$n_missing, tot$pct_missing)),
                                     tags$td(class = "mm-num",
@@ -673,7 +679,12 @@
     d <- dat()
     if (is.null(d)) return(tags$div(class = "mm-note", tr("need_data")))
     body <- d$stats[d$stats$character != "TOTAL", ]
+    n_all <- nrow(body)
+    if (isTRUE(input$only_informative)) body <- body[body$informative %in% TRUE, ]
     sel <- isolate(chars_sel())
+    shiny::tagList(
+    if (isTRUE(input$only_informative))
+      tags$div(class = "mm-note mb-1", tr("info_filter_note", nrow(body), n_all)),
     tags$div(class = "mm-charlist", role = "group", `aria-label` = tr("step_chars"),
              tags$div(class = "mm-charlist-head", `aria-hidden` = "true",
                       tags$span(tr("col_character")), tags$span(tr("col_states")),
@@ -688,7 +699,7 @@
                                      tags$span(class = "mm-box", `aria-hidden` = "true"), ch),
                            tags$span(class = "mm-cnum", body$n_states[i]),
                            tags$span(class = "mm-cnum", sprintf("%.0f%%", body$pct_missing[i])))
-             }))
+             })))
   })
 
   output$chips <- shiny::renderUI({

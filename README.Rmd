@@ -103,6 +103,9 @@ log.](man/figures/README-gui-data.jpg)
   inapplicable (`-`) cells.
 - **Per-character statistics** — the `character_stats()` table, sortable by
   clicking a column header, with a sticky TOTAL row and a CSV download.
+- **Parsimony informativeness** — a column with the class of every character
+  (informative, constant, autapomorphic) and the number of informative ones,
+  and an "Only informative characters" filter when choosing what to map.
 - **Completeness plots** — `plot_character_stats()` (stacked bars, sortable by
   name or by % missing / inapplicable) and `plot_character_completeness()`
   (taxon × character heat map, downloaded from the Matrix tab), each
@@ -291,6 +294,51 @@ the box. Down- and up-pass are computed with the Sankoff (1975) dynamic
 program under an unordered (Fitch-equivalent) cost matrix; tree length and
 per-node MPR sets were verified against Winclada/TNT on real data.
 
+## Parsimony-informative characters
+
+A character is **parsimony-informative** when the number of steps it needs
+depends on the tree, so it can favour some topologies over others. In terms of
+its minimum (`m`) and maximum (`g`) number of steps over all trees, it is
+informative when `m < g` (Farris, 1989). `character_informativeness()` (and the
+`parsimony_class` / `informative` columns of `character_stats()`) classify every
+character, treating characters as unordered:
+
+| Class | Meaning |
+|---|---|
+| `informative` | `m < g`. With simple states: at least two states, each present in at least two taxa. |
+| `constant` | One state is compatible with every taxon: every tree needs 0 steps. |
+| `autapomorphic` | It varies, but every tree needs the same number of steps (the other states each occur in one taxon). |
+| `no_data` | Fewer than two taxa with data. |
+
+Missing (`?`) and inapplicable (`-`) taxa are compatible with every state, add no
+steps on any tree and are left out. A polymorphic taxon is a set of possible
+states, as in the Fitch reconstruction, and no counting rule is exact for it
+(ignoring polymorphic taxa misses informative characters; counting them for each
+state declares uninformative ones informative). The exact values are
+`g = n - max f(s)`, with `n` the taxa with data and `f(s)` the number of taxa
+whose set of states contains `s`, and `m = h - 1`, with `h` the smallest number
+of states that appear in the set of every taxon.
+
+```{r informative, eval = FALSE}
+character_informativeness(chars)   # character, n_scored, min_steps, max_steps, class
+character_stats(chars)             # same classification next to the missing-data counts
+```
+
+In the interface the **Data** tab shows the class of every character (and the
+number of informative ones), and step B of the mapping has an "Only informative
+characters" filter. Non-informative characters can still be mapped.
+
+**Validation** (`tests/testthat/test-informativeness.R`). The classification was
+checked against: the worked four-taxon example of the Memorial University
+parsimony notes (steps on each of the three trees) and the site patterns of the
+Wisconsin and Auckland lecture notes; every four-taxon pattern, and random
+five-taxon ones, with polymorphisms and missing data, against the Fitch length of
+phangorn on all possible trees (informative if the length is not the same on every
+tree); the minimum and maximum length of TreeSearch on the 30 published
+morphological matrices it ships (4 826 characters, from Agnarsson 2004 to
+Zhu 2013, no disagreement in class, minimum or maximum); and `ape::woodmouse` and
+`phangorn::Laurasiatherian` against site-wise parsimony scores over trees.
+
 ## Interactive menu (console walkthrough)
 
 ```
@@ -472,6 +520,7 @@ than `DT`, to avoid an extra dependency.
 | `read_csv_characters(csv_path, ...)` | Reads a character CSV independently. |
 | `validate_compatibility(tree, data)` | Checks tip-name/species-name agreement. |
 | `character_stats(character_data, characters)` | Missing / inapplicable / scored counts per character. |
+| `character_informativeness(character_data, characters)` | Minimum / maximum steps and class (informative, constant, autapomorphic) per character. |
 | `plot_character_stats(character_data, ...)` | Stacked bar plot of data completeness per character. |
 | `plot_character_completeness(character_data, ...)` | Taxon × character completeness heat map. |
 | `export_multimapr_tree(tree, ...)` | Low-level export engine (PNG / PDF). |
@@ -510,6 +559,8 @@ Yes. Both build the same configuration list and call the same rendering and expo
 Fitch, W. M. (1971). Toward defining the course of evolution: minimum change for a specific tree topology. *Systematic Zoology*, 20(4), 406–416.
 
 Sankoff, D. (1975). Minimal mutation trees of sequences. *SIAM Journal on Applied Mathematics*, 28(1), 35–42.
+
+Farris, J. S. (1989). The retention index and the rescaled consistency index. *Cladistics*, 5(4), 417–419.
 
 Swofford, D. L. & Maddison, W. P. (1987). Reconstructing ancestral character states under Wagner parsimony. *Mathematical Biosciences*, 87(2), 199–229.
 

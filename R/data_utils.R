@@ -20,6 +20,7 @@ is_valid_color <- function(color) {
 #' Sorts the unique states of a character (letters -> numbers -> other)
 #' @noRd
 sort_states <- function(states) {
+  states <- as.character(states)
   states_letters <- states[grep("^[A-Za-z]+$", states)]
   states_numbers <- states[grep("^[0-9]+$",    states)]
   states_other   <- setdiff(states, c(states_letters, states_numbers))

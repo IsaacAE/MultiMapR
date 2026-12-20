@@ -76,6 +76,21 @@ sort_none|Orden de la matriz|Matrix order
 sort_missing|% faltantes|% missing
 sort_inapp|% inaplicables|% inapplicable
 sort_name|Nombre|Name
+col_info|Informativo|Informative
+info_informative|informativo|informative
+info_constant|constante|constant
+info_autapomorphic|autapomórfico|autapomorphic
+info_no_data|sin datos|no data
+n_info_short|%d inf.|%d inf.
+kpi_informative|%d informativos|%d informative
+only_informative|Solo caracteres informativos|Only informative characters
+info_filter_note|Se muestran %d de %d caracteres (los informativos).|Showing %d of %d characters (the informative ones).
+help_informative|Caracteres informativos para parsimonia|Parsimony-informative characters
+help_info_informative|El número de pasos cambia según el árbol: puede favorecer unas topologías sobre otras. Con estados simples, al menos dos estados presentes cada uno en al menos dos taxones.|The number of steps depends on the tree, so it can favor some topologies over others. With simple states, at least two states each present in at least two taxa.
+help_info_constant|Un estado es compatible con todos los taxones. Cualquier árbol necesita 0 pasos.|One state is compatible with every taxon. Every tree needs 0 steps.
+help_info_autapomorphic|Varía, pero cualquier árbol necesita los mismos pasos: solo hay estados en un único taxón. No distingue entre árboles.|It varies, but every tree needs the same number of steps: the other states each occur in a single taxon. It cannot tell trees apart.
+help_info_no_data|Menos de dos taxones con datos.|Fewer than two taxa with data.
+help_info_rule|Un carácter es informativo si su longitud mínima en algún árbol (m) es menor que su longitud máxima (g). Los datos faltantes (?) e inaplicables (-) no suman pasos y se descartan. Un polimórfico es un conjunto de estados posibles; con ellos se calculan m y g exactos (g = n − máx f(s), m = estados mínimos que tocan a todos los taxones − 1). Los caracteres no informativos se pueden mapear igual.|A character is informative if its minimum length on some tree (m) is smaller than its maximum length (g). Missing (?) and inapplicable (-) data add no steps and are dropped. A polymorphism is a set of possible states; with them m and g are computed exactly (g = n − max f(s), m = fewest states that hit every taxon − 1). Non-informative characters can still be mapped.
 col_dist|Distribución|Distribution
 col_taxon|Taxón|Taxon
 matrix_tab|Matriz|Matrix

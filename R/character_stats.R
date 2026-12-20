@@ -40,6 +40,133 @@ CHAR_STATS_COLORS <- c(scored = "#009E73", missing = "#E69F00", inapplicable = "
 }
 
 
+# PARSIMONY INFORMATIVENESS
+#
+# A character is parsimony-informative when its number of steps is not the same on
+# every tree, i.e. when its minimum length m (over all trees) is smaller than its
+# maximum length g (Farris 1989). For unordered characters, with each taxon carrying
+# a set of possible states (a polymorphism "0/1" is the set {0, 1}; "?" and "-" carry
+# every state and are dropped):
+#   g = n - max_s f(s)   f(s) = number of taxa whose set contains state s
+#   m = h - 1            h = smallest number of states that intersect every set
+# Without polymorphisms this is the textbook rule: at least two states, each present
+# in at least two taxa.
+
+#' Smallest number of states that intersect every set of states
+#'
+#' States that are the only one of some taxon are forced; the other states are tried
+#' by increasing subset size. Falls back to a greedy cover (an upper bound) in the
+#' unlikely case of more than 20 candidate states.
+#' @noRd
+.min_hitting_set_size <- function(sets) {
+  sets   <- unique(sets)
+  forced <- unique(unlist(sets[lengths(sets) == 1L]))
+  rest   <- sets[!vapply(sets, function(s) any(s %in% forced), logical(1))]
+  if (length(rest) == 0L) return(length(forced))
+  cand <- setdiff(unique(unlist(rest)), forced)
+  if (length(cand) > 20L) {
+    n_extra <- 0L
+    while (length(rest) > 0L) {
+      best <- cand[which.max(vapply(cand, function(s)
+        sum(vapply(rest, function(x) s %in% x, logical(1))), numeric(1)))]
+      rest <- rest[!vapply(rest, function(x) best %in% x, logical(1))]
+      n_extra <- n_extra + 1L
+    }
+    return(length(forced) + n_extra)
+  }
+  for (k in seq_along(cand)) {
+    hit <- utils::combn(cand, k, FUN = function(cs)
+      all(vapply(rest, function(x) any(cs %in% x), logical(1))), simplify = TRUE)
+    if (any(hit)) return(length(forced) + k)
+  }
+  length(forced) + length(cand)
+}
+
+#' Minimum and maximum number of steps of one character over all trees
+#'
+#' Returns the number of taxa with data (\code{n}), the minimum (\code{m}) and the
+#' maximum (\code{g}) steps, and whether any taxon is polymorphic.
+#' @noRd
+.parsimony_steps <- function(vals) {
+  vals <- trimws(as.character(vals))
+  vals <- vals[!is.na(vals) & !vals %in% c("", "?", "-")]
+  n    <- length(vals)
+  if (n < 2L) return(list(n = n, m = NA_integer_, g = NA_integer_, poly = FALSE))
+  poly <- .is_polymorphic(vals)
+  if (!any(poly)) {                         # textbook case: count the states
+    tab <- table(vals)
+    return(list(n = n, m = length(tab) - 1L, g = n - max(tab), poly = FALSE))
+  }
+  sets <- lapply(vals, function(v) { p <- .parse_polymorphism(v); if (is.null(p)) v else p })
+  freq <- table(unlist(lapply(sets, unique)))
+  list(n = n, m = .min_hitting_set_size(sets) - 1L, g = n - max(freq), poly = TRUE)
+}
+
+#' Class of a character from its minimum and maximum steps
+#' @noRd
+.parsimony_class <- function(m, g) {
+  ifelse(is.na(m), "no_data",
+         ifelse(g == 0L, "constant",
+                ifelse(m == g, "autapomorphic", "informative")))
+}
+
+
+#' Parsimony informativeness of each character
+#'
+#' Decides, for each character, whether it can favor one tree over another under
+#' parsimony. A character is \emph{informative} when the number of steps it needs
+#' is not the same on every possible tree, that is, when its minimum number of steps
+#' \code{min_steps} is smaller than its maximum \code{max_steps} (Farris 1989).
+#' Characters are treated as unordered.
+#'
+#' Without polymorphisms this is the usual rule: the character is informative when
+#' at least two states are each present in at least two taxa. Missing (\code{"?"})
+#' and inapplicable (\code{"-"}) taxa are compatible with every state, add no steps
+#' on any tree, and are left out. A polymorphic taxon (\code{"0/1"}, \code{"[01]"},
+#' \code{"01"}) is a set of possible states, as in the Fitch reconstruction of this
+#' package, and no counting rule is exact for it. The exact values are
+#' \code{max_steps = n - max f(s)}, where \eqn{n} is the number of taxa with data and
+#' \eqn{f(s)} the number of taxa whose set of states contains \eqn{s}, and
+#' \code{min_steps = h - 1}, where \eqn{h} is the smallest number of states that
+#' appear in the set of every taxon.
+#'
+#' @inheritParams character_stats
+#' @return A data.frame with one row per character and columns \code{character},
+#'   \code{n_scored} (taxa with data), \code{min_steps}, \code{max_steps},
+#'   \code{parsimony_class} and \code{informative}. The class is
+#'   \code{"informative"}; \code{"constant"} (one state compatible with every
+#'   taxon); \code{"autapomorphic"} (variable, but every tree needs the same
+#'   number of steps, so there is no grouping information); or \code{"no_data"}
+#'   (fewer than two taxa with data).
+#' @references Farris, J. S. (1989). The retention index and the rescaled
+#'   consistency index. \emph{Cladistics} 5: 417-419.
+#' @examples
+#' chars <- data.frame(Species = paste0("t", 1:6),
+#'                     constant = c(0, 0, 0, 0, 0, 0),
+#'                     autapo   = c(0, 0, 0, 0, 0, 1),
+#'                     two_pairs = c(0, 0, 0, 1, 1, 1),
+#'                     poly      = c("1", "0", "1/2", "2", "0", "0"))
+#' character_informativeness(chars)
+#' @export
+character_informativeness <- function(character_data, characters = NULL) {
+  if (!is.data.frame(character_data))
+    stop("'character_data' must be a data.frame.")
+  if (is.null(characters)) characters <- setdiff(colnames(character_data), "Species")
+  missing_ch <- setdiff(characters, colnames(character_data))
+  if (length(missing_ch) > 0)
+    stop("Character(s) not found in 'character_data': ", paste(missing_ch, collapse = ", "))
+  rows <- lapply(characters, function(ch) {
+    s <- .parsimony_steps(.normalize_polymorphism(as.character(character_data[[ch]])))
+    data.frame(character = ch, n_scored = s$n, min_steps = s$m, max_steps = s$g,
+               stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, rows)
+  out$parsimony_class <- .parsimony_class(out$min_steps, out$max_steps)
+  out$informative     <- out$parsimony_class == "informative"
+  out
+}
+
+
 #' Missing- and inapplicable-data statistics per character
 #'
 #' For each character column, counts how many taxa are scored \code{"?"}
@@ -59,8 +186,11 @@ CHAR_STATS_COLORS <- c(scored = "#009E73", missing = "#E69F00", inapplicable = "
 #' @return A data.frame with one row per character and columns:
 #'   \code{character}, \code{n_taxa}, \code{n_missing}, \code{pct_missing},
 #'   \code{n_inapplicable}, \code{pct_inapplicable}, \code{n_scored},
-#'   \code{n_states}. An extra \code{"TOTAL"} row aggregates across all
-#'   summarized characters (percentages over the pooled cell count).
+#'   \code{n_states}, and the parsimony columns \code{min_steps},
+#'   \code{max_steps}, \code{parsimony_class} and \code{informative} (see
+#'   \code{\link{character_informativeness}}). An extra \code{"TOTAL"} row
+#'   aggregates across all summarized characters (percentages over the pooled
+#'   cell count; the parsimony columns are \code{NA} there).
 #' @examples
 #' csv <- system.file("extdata", "bats_matrix.csv", package = "MultiMapR")
 #' m <- read.csv(csv, header = FALSE, colClasses = "character", fileEncoding = "UTF-8-BOM")
@@ -90,6 +220,7 @@ character_stats <- function(character_data, characters = NULL) {
 
     scored_vals <- vals_trim[cls == "scored"]
     n_states <- length(.single_states(scored_vals))
+    steps    <- .parsimony_steps(scored_vals)
 
     data.frame(
       character        = ch,
@@ -100,6 +231,9 @@ character_stats <- function(character_data, characters = NULL) {
       pct_inapplicable = round(100 * n_inapp / n_taxa, 1),
       n_scored         = n_scored,
       n_states         = n_states,
+      min_steps        = steps$m,
+      max_steps        = steps$g,
+      parsimony_class  = .parsimony_class(steps$m, steps$g),
       stringsAsFactors = FALSE
     )
   })
@@ -116,9 +250,14 @@ character_stats <- function(character_data, characters = NULL) {
     pct_inapplicable = round(100 * sum(out$n_inapplicable) / total_taxa, 1),
     n_scored         = sum(out$n_scored),
     n_states         = NA_integer_,
+    min_steps        = NA_integer_,
+    max_steps        = NA_integer_,
+    parsimony_class  = NA_character_,
     stringsAsFactors = FALSE
   )
 
+  out$informative       <- out$parsimony_class == "informative"
+  total_row$informative <- NA
   out <- rbind(out, total_row)
   rownames(out) <- NULL
   out
@@ -136,15 +275,19 @@ print_character_stats <- function(character_data, characters = NULL) {
   name_w <- max(8L, nchar(body$character))
   for (i in seq_len(nrow(body))) {
     cat(sprintf(
-      "  %-*s  states=%-2d  scored=%-3d  missing(?)=%-3d (%5.1f%%)  inapplicable(-)=%-3d (%5.1f%%)\n",
+      "  %-*s  states=%-2d  scored=%-3d  missing(?)=%-3d (%5.1f%%)  inapplicable(-)=%-3d (%5.1f%%)  %s\n",
       name_w, body$character[i], body$n_states[i], body$n_scored[i],
       body$n_missing[i], body$pct_missing[i],
-      body$n_inapplicable[i], body$pct_inapplicable[i]))
+      body$n_inapplicable[i], body$pct_inapplicable[i], body$parsimony_class[i]))
   }
   cat(sprintf(
     "  %-*s              scored=%-3d  missing(?)=%-3d (%5.1f%%)  inapplicable(-)=%-3d (%5.1f%%)\n",
     name_w, "TOTAL", total$n_scored, total$n_missing, total$pct_missing,
     total$n_inapplicable, total$pct_inapplicable))
+  n_inf <- sum(body$informative, na.rm = TRUE)
+  cat(sprintf("  Parsimony-informative characters: %d of %d (constant: %d, autapomorphic: %d)\n",
+              n_inf, nrow(body), sum(body$parsimony_class == "constant", na.rm = TRUE),
+              sum(body$parsimony_class == "autapomorphic", na.rm = TRUE)))
 
   invisible(st)
 }
