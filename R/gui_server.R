@@ -477,6 +477,25 @@
       list(has_poly = has_poly, base = base, cmap = cmap)
     }
 
+    # Bird's-eye view: the whole matrix drawn on a canvas by multimapr.js, one cell per
+    # taxon x character, with a strip of parsimony classes above the columns
+    shiny::observe({
+      d <- dat()
+      if (is.null(d)) {
+        session$sendCustomMessage("mm-overview", list(empty = TRUE))
+        return()
+      }
+      vals <- as.matrix(d$aligned[, d$chars, drop = FALSE])
+      vals <- trimws(matrix(as.character(vals), nrow = nrow(vals)))
+      vals[is.na(vals) | vals == ""] <- "?"
+      body <- d$stats[d$stats$character != "TOTAL", ]
+      session$sendCustomMessage("mm-overview", list(
+        species = I(as.character(d$aligned$Species)),
+        chars   = I(d$chars),
+        classes = I(body$parsimony_class[match(d$chars, body$character)]),
+        rows    = I(apply(vals, 1, paste, collapse = "\t"))))
+    })
+
     # Interactive taxon x character matrix (hover highlights row + column, see multimapr.js)
     output$matrix_table <- shiny::renderUI({
       tr       <- trr()

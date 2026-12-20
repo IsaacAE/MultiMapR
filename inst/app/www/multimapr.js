@@ -92,6 +92,7 @@
     document.documentElement.setAttribute('data-bs-theme', theme);
     try { localStorage.setItem('mm-theme', theme); } catch (e) {}
     MM.syncThemeLabel();
+    if (MM.ovDraw) setTimeout(MM.ovDraw, 0);
   };
   try {
     var saved = localStorage.getItem('mm-theme');
@@ -164,6 +165,7 @@
       st.setProperty('--mm-c-' + p[0] + '-ink', msg[p[1] + '_ink']);
     });
     document.documentElement.classList.toggle('mm-no-borders', !msg.borders);
+    if (MM.ovDraw) MM.ovDraw();
   });
 
   /* ---- Taxon x character matrix: row/column highlight + readout ----------------- */
@@ -267,6 +269,173 @@
   Shiny.addCustomMessageHandler('mm-mx-colors', function (msg) {
     if (msg.reset) MM.mxPaint(msg.char, null, null);
   });
+
+  /* ---- Matrix overview (bird's-eye view) ------------------------------------------- */
+  // The whole taxon x character matrix on a canvas, one small cell each, with a strip of
+  // parsimony classes above the columns. Data arrive in the 'mm-overview' message; the
+  // cell colors are the data-category colors (CSS variables), so they follow the pickers.
+  MM.ov = { data: null, geo: null };
+  MM.ovCss = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+  MM.ovT = function (key, fallback) { var v = MM.t(key); return v === null ? fallback : v; };
+  MM.ovClassColor = function (cls) {
+    var v = { informative: '--mm-ok', constant: '--mm-ink3', autapomorphic: '--mm-err' }[cls] || '--mm-border2';
+    return MM.ovCss(v);
+  };
+  MM.ovLegend = function () {
+    var box = document.getElementById('ov_legend'); if (!box) return;
+    var items = [
+      ['col_scored', 'Coded', 'var(--mm-c-s)'], ['col_missing', 'Missing (?)', 'var(--mm-c-m)'],
+      ['col_inapp', 'Inapplicable (-)', 'var(--mm-c-i)'], ['ov_poly', 'polymorphic', 'var(--mm-c-s)', true]];
+    var classes = [['info_informative', 'informative', 'var(--mm-ok)'], ['info_constant', 'constant', 'var(--mm-ink3)'],
+                   ['info_autapomorphic', 'autapomorphic', 'var(--mm-err)'], ['info_no_data', 'no data', 'var(--mm-border2)']];
+    function sw(it) {
+      return '<span class="mm-ov-sw"><i style="background:' + it[2] + '">' + (it[3] ? '<u></u>' : '') + '</i><span data-i18n="' +
+             it[0] + '">' + MM.ovT(it[0], it[1]) + '</span></span>';
+    }
+    box.innerHTML = items.map(sw).join('') + '<span class="mm-ov-sw"><b data-i18n="ov_class">' +
+      MM.ovT('ov_class', 'Character class') + '</b></span>' + classes.map(sw).join('');
+  };
+  MM.ovBuild = function () {
+    var d = MM.ov.data;
+    if (d && d.rows) d.mat = d.rows.map(function (r) { return r.split('\t'); });
+    MM.ovLegend();
+    MM.ovDraw();
+  };
+  MM.ovGeometry = function (ctx) {
+    var d = MM.ov.data, wrap = document.getElementById('ov_wrap');
+    var nT = d.species.length, nC = d.chars.length;
+    var sel = parseInt(document.getElementById('ov_size').value, 10) || 0;
+    var avail = Math.max(120, wrap.clientWidth - 18);
+    ctx.font = '10px sans-serif';
+    var maxName = d.species.reduce(function (m, s) { return Math.max(m, ctx.measureText(s).width); }, 0);
+    function chOf(cw) { return Math.max(8, Math.min(22, Math.round(cw * 1.6))); }
+    var cw = sel || Math.min(16, Math.max(3, Math.floor(avail / nC)));
+    var ch = chOf(cw), names = ch >= 10, gutter = names ? Math.ceil(maxName) + 10 : 0;
+    if (!sel && names) {
+      cw = Math.min(16, Math.max(3, Math.floor((avail - gutter) / nC)));
+      ch = chOf(cw); names = ch >= 10; if (!names) gutter = 0;
+    }
+    var ruler = 14, strip = 10, gap = 3;
+    return { nT: nT, nC: nC, cw: cw, ch: ch, names: names, gutter: gutter, ruler: ruler, strip: strip,
+             top: ruler + strip + gap, W: gutter + nC * cw, H: ruler + strip + gap + nT * ch };
+  };
+  MM.ovDraw = function () {
+    var d = MM.ov.data, cv = document.getElementById('ov_canvas'), hv = document.getElementById('ov_hover');
+    if (!cv || !hv) return;
+    var wrap = document.getElementById('ov_wrap');
+    if (!d || d.empty || !d.rows || wrap.clientWidth === 0) return;     // hidden tab: drawn when shown
+    var dpr = window.devicePixelRatio || 1, ctx = cv.getContext('2d');
+    var g = MM.ov.geo = MM.ovGeometry(ctx);
+    [cv, hv].forEach(function (c) {
+      c.width = Math.round(g.W * dpr); c.height = Math.round(g.H * dpr);
+      c.style.width = g.W + 'px'; c.style.height = g.H + 'px';
+    });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, g.W, g.H);
+    var dim = document.getElementById('ov_dim').checked;
+    var col = { s: MM.ovCss('--mm-c-s'), m: MM.ovCss('--mm-c-m'), i: MM.ovCss('--mm-c-i') };
+    var ink = MM.ovCss('--mm-ink2'), line = MM.ovCss('--mm-border2');
+    var pad = g.cw >= 5 ? 1 : 0, padY = g.ch >= 8 ? 1 : 0;
+    // ruler
+    ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    var step = [5, 10, 20, 50, 100, 200, 500, 1000].filter(function (k) { return k * g.cw >= 34; })[0] || 1000;
+    for (var k = step; k <= g.nC; k += step) {
+      var x = g.gutter + (k - 0.5) * g.cw;
+      ctx.fillText(String(k), x, g.ruler - 5);
+      ctx.beginPath(); ctx.moveTo(x, g.ruler - 3); ctx.lineTo(x, g.ruler); ctx.stroke();
+    }
+    // class strip
+    for (var j = 0; j < g.nC; j++) {
+      ctx.fillStyle = MM.ovClassColor(d.classes[j]);
+      ctx.fillRect(g.gutter + j * g.cw, g.ruler, g.cw - pad, g.strip);
+    }
+    // cells
+    for (var j2 = 0; j2 < g.nC; j2++) {
+      ctx.globalAlpha = (dim && d.classes[j2] !== 'informative') ? 0.28 : 1;
+      for (var i = 0; i < g.nT; i++) {
+        var v = d.mat[i][j2], cat = v === '?' ? 'm' : (v === '-' ? 'i' : 's');
+        var x0 = g.gutter + j2 * g.cw, y0 = g.top + i * g.ch;
+        ctx.fillStyle = col[cat];
+        ctx.fillRect(x0, y0, g.cw - pad, g.ch - padY);
+        if (v.indexOf('/') >= 0) {                      // polymorphism: dark mark in the middle
+          var s = Math.max(2, Math.floor(Math.min(g.cw, g.ch) / 2.5));
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(x0 + (g.cw - pad - s) / 2, y0 + (g.ch - padY - s) / 2, s, s);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    // guides every 10 characters and every 5 taxa
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var gx = 10; gx < g.nC; gx += 10) { var xx = g.gutter + gx * g.cw - 0.5; ctx.moveTo(xx, g.top); ctx.lineTo(xx, g.H); }
+    for (var gy = 5; gy < g.nT; gy += 5) { var yy = g.top + gy * g.ch - 0.5; ctx.moveTo(g.gutter, yy); ctx.lineTo(g.W, yy); }
+    ctx.stroke();
+    // taxon names when the rows are tall enough
+    if (g.names) {
+      ctx.fillStyle = MM.ovCss('--mm-ink'); ctx.font = 'italic 10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      d.species.forEach(function (s, i) { ctx.fillText(s, g.gutter - 6, g.top + i * g.ch + g.ch / 2); });
+    }
+  };
+  MM.ovPick = function (e) {
+    var g = MM.ov.geo, d = MM.ov.data; if (!g || !d || !d.mat) return null;
+    var r = document.getElementById('ov_canvas').getBoundingClientRect();
+    var j = Math.floor((e.clientX - r.left - g.gutter) / g.cw), i = Math.floor((e.clientY - r.top - g.top) / g.ch);
+    var inStrip = e.clientY - r.top >= g.ruler && e.clientY - r.top < g.ruler + g.strip;
+    if (j < 0 || j >= g.nC) return null;
+    if (inStrip) return { j: j, i: -1 };
+    return (i < 0 || i >= g.nT) ? null : { j: j, i: i };
+  };
+  MM.ovHover = function (e) {
+    var p = MM.ovPick(e), g = MM.ov.geo, hv = document.getElementById('ov_hover'), info = document.getElementById('ov_info');
+    var hx = hv.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    hx.setTransform(dpr, 0, 0, dpr, 0, 0); hx.clearRect(0, 0, g.W, g.H);
+    if (!p) { info.textContent = MM.ovT('ov_hint', ''); return; }
+    var d = MM.ov.data, cls = d.classes[p.j];
+    hx.strokeStyle = MM.ovCss('--mm-ink'); hx.lineWidth = 1.5;
+    hx.strokeRect(g.gutter + p.j * g.cw - 0.5, g.ruler - 0.5, g.cw + 1, g.H - g.ruler + 1);
+    var clsTxt = MM.ovT('info_' + cls, cls);
+    if (p.i < 0) {
+      info.textContent = d.chars[p.j] + '  ·  ' + MM.ovT('ov_class', 'Character class') + ': ' + clsTxt;
+    } else {
+      hx.strokeRect(g.gutter - 0.5, g.top + p.i * g.ch - 0.5, g.W - g.gutter + 1, g.ch + 1);
+      var v = d.mat[p.i][p.j];
+      var cat = v === '?' ? MM.ovT('col_missing', 'Missing (?)') : (v === '-' ? MM.ovT('col_inapp', 'Inapplicable (-)') :
+                (v.indexOf('/') >= 0 ? MM.ovT('ov_poly', 'polymorphic') : MM.ovT('col_scored', 'Coded')));
+      info.textContent = d.species[p.i] + '  ·  ' + d.chars[p.j] + '  =  ' + v + '   (' + cat + ')   ·   ' + clsTxt;
+    }
+  };
+  MM.ovJump = function (j) {
+    var name = MM.ov.data.chars[j];
+    var link = document.querySelector('.mm-tabcard .nav-link[data-value="matrix"]');
+    if (link) link.click();
+    setTimeout(function () {
+      var th = Array.prototype.filter.call(document.querySelectorAll('.mm-matrix thead th.mm-mx-colhead'),
+                 function (t) { return t.getAttribute('data-char') === name; })[0];
+      var info = document.getElementById('mx_info');
+      if (!th) { if (info) info.textContent = MM.ovT('ov_no_matrix', ''); return; }
+      th.scrollIntoView({ block: 'nearest', inline: 'center' });
+      th.classList.add('mm-ov-flash');
+      setTimeout(function () { th.classList.remove('mm-ov-flash'); }, 1800);
+    }, 250);
+  };
+  Shiny.addCustomMessageHandler('mm-overview', function (msg) { MM.ov.data = msg; MM.ovBuild(); });
+  $(document).on('mousemove', '#ov_canvas', function (e) { if (MM.ov.geo) MM.ovHover(e.originalEvent); });
+  $(document).on('mouseleave', '#ov_canvas', function () {
+    var g = MM.ov.geo; if (!g) return;
+    var hv = document.getElementById('ov_hover'), dpr = window.devicePixelRatio || 1;
+    hv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); hv.getContext('2d').clearRect(0, 0, g.W, g.H);
+    document.getElementById('ov_info').textContent = MM.ovT('ov_hint', '');
+  });
+  $(document).on('click', '#ov_canvas', function (e) {
+    var p = MM.ovPick(e.originalEvent); if (p) MM.ovJump(p.j);
+  });
+  $(document).on('change', '#ov_dim, #ov_size', function () { MM.ovDraw(); });
+  $(document).on('shown.bs.tab', function (e) {
+    if (e.target && e.target.getAttribute('data-value') === 'overview') MM.ovDraw();
+  });
+  var ovTimer = null;
+  window.addEventListener('resize', function () { clearTimeout(ovTimer); ovTimer = setTimeout(MM.ovDraw, 150); });
 
   /* ---- Preview canvas height ---------------------------------------------------- */
   MM.setCanvasHeight = function (h) {

@@ -109,6 +109,12 @@ reading log.</figcaption>
 - **Per-character statistics** — the `character_stats()` table, sortable
   by clicking a column header, with a sticky TOTAL row and a CSV
   download.
+- **Overview** — the “Overview” tab of the matrix card draws the whole
+  taxon × character matrix on one canvas (cells fit the width; taxon
+  names appear when the cells are tall enough), with a strip above the
+  columns coloured by parsimony class. Hovering gives taxon, character,
+  state and class; clicking a column jumps to it in the “Matrix” tab;
+  non-informative columns can be dimmed and the cell size changed.
 - **Parsimony informativeness** — a column with the class of every
   character (informative, constant, autapomorphic) and the number of
   informative ones, and an “Only informative characters” filter when

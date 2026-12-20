@@ -76,6 +76,14 @@ sort_none|Orden de la matriz|Matrix order
 sort_missing|% faltantes|% missing
 sort_inapp|% inaplicables|% inapplicable
 sort_name|Nombre|Name
+overview_tab|Vista general|Overview
+ov_hint|Pasa el cursor sobre la matriz: taxón, carácter, estado y clase. Haz clic para ir a esa columna en «Matriz».|Hover over the matrix for taxon, character, state and class. Click to jump to that column in “Matrix”.
+ov_dim|Atenuar caracteres no informativos|Dim non-informative characters
+ov_size|Tamaño de celda|Cell size
+ov_auto|Ajustar al ancho|Fit to width
+ov_class|Clase del carácter|Character class
+ov_poly|polimórfico|polymorphic
+ov_no_matrix|La columna no está en la tabla de «Matriz» (matriz muy grande).|The column is not in the “Matrix” table (very large matrix).
 col_info|Informativo|Informative
 info_informative|informativo|informative
 info_constant|constante|constant
