@@ -444,6 +444,35 @@
   max(0, (base + a_in * rng / pin_h - usr[4L]) / (1 - a_in / pin_h))
 }
 
+#' Multiplies the terminal (tip) branches by `terminal_stretch`
+#'
+#' Without branch lengths every branch counts as 1, so only the tips grow and the
+#' topology is preserved; with real lengths the terminal ones are multiplied.
+#' With `aligned = TRUE` (cladograms) the lengths come from the topology alone and
+#' the tips stay aligned: they all end `terminal_stretch` units beyond the deepest
+#' internal node, which is the usual cladogram layout when it equals 1.
+#' @noRd
+.emtree_stretch_terminals <- function(tree, terminal_stretch, aligned = FALSE) {
+  if (!is.numeric(terminal_stretch) || length(terminal_stretch) != 1L ||
+      is.na(terminal_stretch) || terminal_stretch <= 0)
+    stop("`terminal_stretch` must be a positive number.")
+  if (terminal_stretch == 1) return(tree)
+  is_tip <- tree$edge[, 2L] <= Ntip(tree)
+  if (aligned) {
+    unit <- tree
+    unit$edge.length <- rep(1, nrow(tree$edge))
+    depth <- node.depth.edgelength(unit)
+    tree$edge.length <- ifelse(is_tip,
+                               max(depth[-seq_len(Ntip(tree))]) + terminal_stretch -
+                                 depth[tree$edge[, 1L]],
+                               1)
+    return(tree)
+  }
+  if (is.null(tree$edge.length)) tree$edge.length <- rep(1, nrow(tree$edge))
+  tree$edge.length[is_tip] <- tree$edge.length[is_tip] * terminal_stretch
+  tree
+}
+
 #' Normalizes and validates a cladogram branch angle
 #' @noRd
 .emtree_branch_angle <- function(branch_angle) {
@@ -912,10 +941,12 @@
 #' @param legend_colors  Flat character vector of legend colors (legacy mode).
 #' @param legend_corner  Corner for the legend: \code{"topleft"}, \code{"topright"},
 #'                       \code{"bottomleft"} (default), or \code{"bottomright"}.
-#' @param terminal_stretch Multiplier applied only to the terminal (tip) branches
-#'                       when the tree has no real edge lengths, so tip labels and
-#'                       colors get more visual space. Internal branches stay at
-#'                       length 1 and the topology is preserved. Default \code{1}.
+#' @param terminal_stretch Multiplier applied only to the terminal (tip) branches,
+#'                       so tip labels and colors get more visual space. Without
+#'                       real edge lengths internal branches stay at length 1 and
+#'                       the topology is preserved; with real lengths the terminal
+#'                       ones are multiplied, so the tree is no longer proportional.
+#'                       In a cladogram the tips always stay aligned. Default \code{1}.
 #' @param tip_end        Style of the free branch ends (any topology),
 #'                       \code{"round"} (default), \code{"butt"} or \code{"square"}.
 #'                       Only the tips are affected: at internal nodes the
@@ -1024,15 +1055,7 @@ export_multimapr_tree <- function(tree,
   if (!isTRUE(use_edge_length)) {
     tree$edge.length <- NULL
   }
-  if (is.null(tree$edge.length)) {
-    if (!is.numeric(terminal_stretch) || length(terminal_stretch) != 1L || terminal_stretch <= 0)
-      stop("`terminal_stretch` must be a positive number.")
-    if (terminal_stretch != 1) {
-      el <- rep(1, nrow(tree$edge))
-      el[tree$edge[, 2] <= Ntip(tree)] <- terminal_stretch
-      tree$edge.length <- el
-    }
-  }
+  tree <- .emtree_stretch_terminals(tree, terminal_stretch, aligned = identical(type, "cladogram"))
 
   if (!is.numeric(lwd)          || length(lwd) != 1L || lwd <= 0)
     stop("`lwd` must be a positive number.")
@@ -1381,15 +1404,7 @@ plot_multimapr_screen <- function(tree,
   if (!isTRUE(use_edge_length)) {
     tree$edge.length <- NULL
   }
-  if (is.null(tree$edge.length)) {
-    if (!is.numeric(terminal_stretch) || length(terminal_stretch) != 1L || terminal_stretch <= 0)
-      stop("`terminal_stretch` must be a positive number.")
-    if (terminal_stretch != 1) {
-      el <- rep(1, nrow(tree$edge))
-      el[tree$edge[, 2] <= Ntip(tree)] <- terminal_stretch
-      tree$edge.length <- el
-    }
-  }
+  tree <- .emtree_stretch_terminals(tree, terminal_stretch, aligned = identical(type, "cladogram"))
 
   n_tips <- Ntip(tree)
   N      <- length(color_list)

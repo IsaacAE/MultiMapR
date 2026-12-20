@@ -825,9 +825,7 @@
 
   output$tip_note <- shiny::renderUI({
     tr <- trr()
-    if (mode_num() == 1L)
-      return(tags$div(class = "mm-note", tr("tip_simple")))
-    if (uses_lengths())
+    if (uses_lengths() && (input$tip_mult %||% 1) > 1)
       return(tags$div(class = "mm-note mm-note-warn", tr("tip_bl")))
     NULL
   })
@@ -915,8 +913,7 @@
          render  = list(branch_width     = input$branch_width %||% 2,
                        use_edge_length  = uses_lengths(),
                        ladderize        = ladder,
-                       terminal_stretch = if (mt == 2L && !uses_lengths())
-                                            input$tip_mult %||% 1 else 1,
+                       terminal_stretch = input$tip_mult %||% 1,
                        tip_end          = input$tip_end %||% "round",
                        branch_angle     = if (isTRUE(input$clado_stretch)) NULL
                                           else input$branch_angle %||% 45,

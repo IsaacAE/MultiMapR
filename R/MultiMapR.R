@@ -74,7 +74,6 @@
                                        show_nodes       = FALSE,
                                        node_shape       = "circle",
                                        node_size        = 1) {
-  config$terminal_stretch <- terminal_stretch
   if (!tip_end %in% c("round", "butt", "square"))
     stop("`tip_end` must be one of \"round\", \"butt\" or \"square\".")
   config$tip_end <- tip_end
@@ -125,6 +124,11 @@
     working_tree <- ladderize(working_tree, right = TRUE)
   }
   config$ladderize <- ladderize   # propagate to renderers for export consistency
+
+  # Terminal-branch stretch (simple mapping and every ancestral mode): applied once
+  # here, so the renderers and the label offset below see the stretched tree
+  working_tree <- .emtree_stretch_terminals(working_tree, terminal_stretch,
+                                            aligned = identical(config$tree_type, "cladogram"))
 
   # Calculate tree geometric depth to assign a proportional 2.5% offset
   phy_tmp <- working_tree
@@ -201,11 +205,15 @@
 #' @param ambiguity_color    Color for ambiguous/missing branches in Fitch
 #'                           reconstructions. Defaults to magenta
 #'                           (\code{"#FF00FF"}) when NULL.
-#' @param terminal_stretch   Multiplier for terminal (tip) branches when the
-#'                           tree has no real edge lengths (the usual case for
-#'                           character-mapping cladograms). Internal branches
-#'                           stay at length 1 so the topology is preserved;
-#'                           only tip labels/colors get more visual space.
+#' @param terminal_stretch   Multiplier for the terminal (tip) branches, in simple
+#'                           mapping and in every ancestral reconstruction mode,
+#'                           so tip labels and colors get more visual space.
+#'                           Without real edge lengths (the usual case for
+#'                           character-mapping cladograms) internal branches
+#'                           stay at length 1 and the topology is preserved;
+#'                           with real lengths the terminal ones are multiplied,
+#'                           so the tree stops being proportional. In a cladogram
+#'                           the tips always stay aligned.
 #'                           Default \code{1} (no change).
 #' @param tip_end            Style of the free branch ends (any topology),
 #'                           \code{"round"} (default), \code{"butt"} (flat) or
